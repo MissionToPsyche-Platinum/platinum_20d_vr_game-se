@@ -2329,7 +2329,11 @@ MonoBehaviour:
   buttonTop: {fileID: 0}
   pressDistance: 0.01
   pressSpeed: 5
+  onPressed:
+    m_PersistentCalls:
+      m_Calls: []
   videoToStart: {fileID: 0}
+  startVideoOnPress: 1
   slapKey: {fileID: 3431532649728068925}
   slapRadius: 0.12
   minSlapSpeed: 0.3
@@ -6665,9 +6669,6 @@ PrefabInstance:
       addedObject: {fileID: 7148250159331090623}
     - targetCorrespondingSourceObject: {fileID: 5051295384034676390, guid: f1ce9c0e5b3d0684682cf51861fae5e2, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 5921513475783910345}
-    - targetCorrespondingSourceObject: {fileID: 5051295384034676390, guid: f1ce9c0e5b3d0684682cf51861fae5e2, type: 3}
-      insertIndex: -1
       addedObject: {fileID: 502492148664530762}
   m_SourcePrefab: {fileID: 100100000, guid: f1ce9c0e5b3d0684682cf51861fae5e2, type: 3}
 --- !u!1 &3308799993606683656 stripped
@@ -6697,8 +6698,8 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 1
-  m_IsKinematic: 0
+  m_UseGravity: 0
+  m_IsKinematic: 1
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -6821,21 +6822,21 @@ MonoBehaviour:
   m_SnapToColliderVolume: 1
   m_ReinitializeDynamicAttachEverySingleGrab: 1
   m_AttachEaseInTime: 0.15
-  m_MovementType: 0
+  m_MovementType: 2
   m_PredictedVisualsTransform: {fileID: 0}
   m_VelocityDamping: 1
   m_VelocityScale: 1
   m_AngularVelocityDamping: 1
   m_AngularVelocityScale: 1
-  m_TrackPosition: 1
+  m_TrackPosition: 0
   m_SmoothPosition: 0
   m_SmoothPositionAmount: 8
   m_TightenPosition: 0.1
-  m_TrackRotation: 1
+  m_TrackRotation: 0
   m_SmoothRotation: 0
   m_SmoothRotationAmount: 8
   m_TightenRotation: 0.1
-  m_TrackScale: 1
+  m_TrackScale: 0
   m_SmoothScale: 0
   m_SmoothScaleAmount: 8
   m_TightenScale: 0.1
@@ -6868,45 +6869,6 @@ MonoBehaviour:
   m_LimitAngularVelocity: 0
   m_MaxLinearVelocityDelta: 10
   m_MaxAngularVelocityDelta: 20
---- !u!59 &5921513475783910345
-HingeJoint:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3308799993606683656}
-  serializedVersion: 3
-  m_ConnectedBody: {fileID: 0}
-  m_ConnectedArticulationBody: {fileID: 0}
-  m_Anchor: {x: 0.29, y: 0.18, z: 0}
-  m_Axis: {x: 0, y: 0, z: 1}
-  m_AutoConfigureConnectedAnchor: 1
-  m_ConnectedAnchor: {x: 0, y: 0, z: 0}
-  m_UseSpring: 0
-  m_Spring:
-    spring: 0
-    damper: 0
-    targetPosition: 0
-  m_UseMotor: 0
-  m_Motor:
-    targetVelocity: 0
-    force: 0
-    freeSpin: 0
-  m_UseLimits: 1
-  m_ExtendedLimits: 0
-  m_UseAcceleration: 0
-  m_Limits:
-    min: 0
-    max: 90
-    bounciness: 0
-    bounceMinVelocity: 0.2
-    contactDistance: 0
-  m_BreakForce: Infinity
-  m_BreakTorque: Infinity
-  m_EnableCollision: 0
-  m_EnablePreprocessing: 0
-  m_MassScale: 1
-  m_ConnectedMassScale: 1
 --- !u!114 &502492148664530762
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6921,12 +6883,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ButtonCaseController
   startOpenForTesting: 0
   launchButton: {fileID: 2970434335318025526}
-  openAngleThreshold: 60
-  assistAngleThreshold: 35
-  assistSpringForce: 40
-  assistSpringDamper: 4
-  lockAngleTolerance: 2
-  lockSettleTimeout: 2
+  hingeAnchor: {x: 0.29, y: 0.18, z: 0}
+  hingeAxis: {x: 0, y: 0, z: 1}
+  openAngle: 90
+  buttonClearAngle: 50
+  swingSeconds: 0.6
 --- !u!4 &5307829777584650036 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2475789557382301082, guid: f1ce9c0e5b3d0684682cf51861fae5e2, type: 3}

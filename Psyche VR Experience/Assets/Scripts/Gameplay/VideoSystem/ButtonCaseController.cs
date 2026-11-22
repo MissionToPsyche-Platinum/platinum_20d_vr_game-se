@@ -3,39 +3,58 @@ using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using PsycheVR.Data;
 
+/// <summary>
+/// The glass case over a launch button. Selecting it (grip or trigger) swings it open about its back
+/// bottom edge until it lies on its back on the desk, and the button is armed as soon as the case has
+/// swung clear of it, well before the swing ends.
+///
+/// The swing is driven here, not by physics. The case sits under a parent with uneven scale, so a
+/// rotating child is sheared, and a HingeJoint fought both the hand holding the case and the desk
+/// collider: the case bent, sank into the desk, and its angle reading only reached "open" at the very
+/// end. For the swing the case is moved under an unscaled pivot at the hinge line, which keeps its
+/// shape, and its body stays kinematic throughout, so nothing can push it into the desk.
+/// </summary>
 public class ButtonCaseController : MonoBehaviour, ISessionInteractable
 {
-    private HingeJoint _hinge;
     private XRGrabInteractable _grabInteractable;
-    private bool _isOpen = false;
-    private bool _assistActive = false;
-    private bool _forceOpening = false;
+    private Rigidbody _body;
+    private Transform _pivot;
+    private bool _isOpen;
+    private bool _opening;
     private bool _openAllowed = true;
 
-    public HingeJoint Hinge { get => _hinge; set => _hinge = value; }
     [SerializeField] private bool startOpenForTesting = false;
     [SerializeField] ButtonController launchButton;
 
-    [Header("Open Behavior")]
-    [Tooltip("Hinge angle (degrees) at which the case is considered fully open. Lowered from the hinge's max so players don't have to swing it to the exact physical limit.")]
-    [SerializeField] private float openAngleThreshold = 60f;
+    [Header("Hinge")]
+    [Tooltip("A point on the hinge line, in this object's local space: the back bottom edge of the case.")]
+    [SerializeField] private Vector3 hingeAnchor = new Vector3(0.29f, 0.18f, 0f);
 
-    [Tooltip("Hinge angle (degrees) past which, once the player lets go, the case will finish opening on its own instead of requiring a precise final swing.")]
-    [SerializeField] private float assistAngleThreshold = 35f;
+    [Tooltip("Direction of the hinge line, in this object's local space.")]
+    [SerializeField] private Vector3 hingeAxis = new Vector3(0f, 0f, 1f);
 
-    [Tooltip("Spring force used to gently carry the case the rest of the way open once the assist kicks in.")]
-    [SerializeField] private float assistSpringForce = 40f;
+    [Tooltip("Degrees the case swings to when open. 90 lays it flat on its back.")]
+    [Range(0f, 120f)]
+    [SerializeField] private float openAngle = 90f;
 
-    [Tooltip("Spring damper used alongside assistSpringForce.")]
-    [SerializeField] private float assistSpringDamper = 4f;
+    [Tooltip("Degrees of swing at which the case is clear of the button and the button is armed. Measured in the scene: clear from the player's side at 40, from straight above at 70.")]
+    [Range(0f, 120f)]
+    [SerializeField] private float buttonClearAngle = 50f;
 
-    [Tooltip("How close (degrees) the hinge has to be to the open angle before the case is frozen in place.")]
-    [SerializeField] private float lockAngleTolerance = 2f;
+    [Tooltip("Seconds the swing takes.")]
+    [Min(0.05f)]
+    [SerializeField] private float swingSeconds = 0.6f;
 
-    [Tooltip("Seconds to wait for the case to finish its swing before freezing it wherever it is.")]
-    [SerializeField] private float lockSettleTimeout = 2f;
+    /// <summary>Degrees the case has swung from shut. 0 until it is opened.</summary>
+    public float CurrentAngle { get; private set; }
 
+    /// <summary>Degrees of swing at which the button is armed.</summary>
+    public float ButtonClearAngle => buttonClearAngle;
 
+    /// <summary>Degrees the case rests at when open.</summary>
+    public float OpenAngle => openAngle;
+
+    /// <summary>True once the case has swung clear of the button; it stays true from then on.</summary>
     public bool GetIsOpen()
     {
         return _isOpen;
@@ -47,13 +66,13 @@ public class ButtonCaseController : MonoBehaviour, ISessionInteractable
     public bool OpenAllowed => _openAllowed;
 
     /// <summary>
-    /// Story mode holds the case shut until the real launch. While not allowed the case cannot be grabbed and
-    /// its body is kinematic, so a hand cannot push it open either. No effect once the case is open.
+    /// Story mode holds the case shut until the real launch. While not allowed the case cannot be selected.
+    /// Its body is always kinematic, so a hand cannot push it open either. No effect once the case is opening.
     /// </summary>
     public void SetOpenAllowed(bool allowed)
     {
         _openAllowed = allowed;
-        if (GetIsOpen())
+        if (GetIsOpen() || _opening)
             return;
 
         if (_grabInteractable == null)
@@ -65,161 +84,109 @@ public class ButtonCaseController : MonoBehaviour, ISessionInteractable
                     (IXRSelectInteractable)_grabInteractable);
             _grabInteractable.enabled = allowed;
         }
-
-        Rigidbody rb = GetComponent<Rigidbody>();
-        if (rb != null)
-            rb.isKinematic = !allowed;
-
-        if (!allowed)
-        {
-            _forceOpening = false;
-            if (_assistActive) RemoveOpenAssist();
-        }
     }
 
-    // Wired to this object's own XRGrabInteractable Select Entered event, so
-    // selecting the case (the "Open The Case" prompt) opens it immediately
-    // instead of requiring the player to physically swing it open. Reuses
-    // the same finalize-open logic the hinge swing itself used to reach, so
-    // the end state is identical either way.
+    /// <summary>
+    /// Wired to this object's XRGrabInteractable Select Entered event: selecting the case opens it.
+    /// The hand is released on the next frame, so the case is never carried; it only swings on its hinge.
+    /// </summary>
     public void OpenOnInteract()
     {
-        if (GetIsOpen() || !_openAllowed)
+        if (GetIsOpen() || _opening || !_openAllowed)
             return;
 
         SessionEvents.Interaction("button_case_opened", this);
+        _opening = true;
+        StartCoroutine(SwingOpen());
+    }
 
-        if (Hinge == null)
-            Hinge = GetComponent<HingeJoint>();
-
-        if (Hinge == null)
-        {
-            Debug.LogError("[ButtonCaseController] OpenOnInteract called but no HingeJoint was found.", this);
-            return;
-        }
-
-        // Do not jump straight to LockCaseOpen() here: it makes the
-        // Rigidbody kinematic immediately, which would freeze the case
-        // wherever it currently sits (likely still closed at 0 degrees)
-        // since a kinematic body no longer responds to the hinge spring.
-        // Instead, kick off the same spring-assisted swing used when a
-        // player releases the case mid-swing, and let Update() finish the
-        // job once the hinge has actually rotated past openAngleThreshold.
-        // _forceOpening keeps that spring engaged every frame regardless of
-        // angle, since the normal manual-swing logic below would otherwise
-        // turn it back off immediately (it only expects the assist to run
-        // once the player has already swung past assistAngleThreshold).
-        _forceOpening = true;
-        ApplyOpenAssist();
+    void Awake()
+    {
+        _grabInteractable = GetComponent<XRGrabInteractable>();
+        _body = GetComponent<Rigidbody>();
+        MakeBodyKinematic();
     }
 
     void Start()
     {
-        Hinge = GetComponent<HingeJoint>();
-        if (Hinge == null)
-        {
-            Debug.LogError("[ButtonCaseController] No HingeJoint was found.", this);
-        }
-
-        _grabInteractable = GetComponent<XRGrabInteractable>();
-
         if (startOpenForTesting)
             UnlockCaseForTesting();
     }
 
-    void Update()
+    private void MakeBodyKinematic()
     {
-        if (GetIsOpen() || !_openAllowed || Hinge == null || Mathf.Approximately(Time.timeScale, 0f))
+        if (_body == null)
             return;
-
-        float angle = Hinge.angle;
-
-        if (Mathf.Abs(angle) >= Mathf.Abs(openAngleThreshold))
-        {
-            LockCaseOpen();
-            return;
-        }
-
-        if (_forceOpening)
-        {
-            // Keep driving toward open every frame until the threshold
-            // above is reached, regardless of grab state or angle.
-            ApplyOpenAssist();
-            return;
-        }
-
-        // Assist: once the player has swung the case far enough and let go,
-        // finish the motion for them instead of requiring the final few
-        // degrees to be landed precisely while holding it.
-        bool isGrabbed = _grabInteractable != null && _grabInteractable.isSelected;
-        bool pastAssistPoint = Mathf.Abs(angle) >= Mathf.Abs(assistAngleThreshold);
-
-        if (pastAssistPoint && !isGrabbed)
-        {
-            ApplyOpenAssist();
-        }
-        else if (_assistActive)
-        {
-            RemoveOpenAssist();
-        }
+        _body.isKinematic = true;
+        _body.useGravity = false;
     }
 
-    private void ApplyOpenAssist()
+    /// <summary>
+    /// World position of the case's local point <paramref name="local"/> after a swing of
+    /// <paramref name="angle"/> degrees, without moving anything. Tests and editor checks use it to
+    /// prove the case stays above the desk through the whole swing.
+    /// </summary>
+    public Vector3 SwungPoint(Vector3 local, float angle)
     {
-        if (Hinge == null)
+        Vector3 anchor = transform.TransformPoint(hingeAnchor);
+        Vector3 axis = transform.TransformDirection(hingeAxis).normalized;
+        return anchor + Quaternion.AngleAxis(angle, axis) * (transform.TransformPoint(local) - anchor);
+    }
+
+    // Puts the case under an unscaled pivot on the hinge line. Done at the first swing, not in Awake:
+    // in Event mode a ModeGate above switches this whole station off, and a case detached before
+    // that ran would be left standing on the desk.
+    private void AttachPivot()
+    {
+        if (_pivot != null)
             return;
 
-        _assistActive = true;
-
-        Hinge.useSpring = true;
-        JointSpring spring = Hinge.spring;
-        spring.spring = assistSpringForce;
-        spring.damper = assistSpringDamper;
-        spring.targetPosition = GetOpenTargetAngle();
-        Hinge.spring = spring;
+        var pivotObject = new GameObject(name + " Hinge");
+        _pivot = pivotObject.transform;
+        _pivot.SetPositionAndRotation(
+            transform.TransformPoint(hingeAnchor),
+            Quaternion.LookRotation(transform.TransformDirection(hingeAxis).normalized, Vector3.up));
+        transform.SetParent(_pivot, true);
     }
 
-    private void RemoveOpenAssist()
+    private void SetAngle(float angle)
     {
-        _assistActive = false;
+        AttachPivot();
+        // The pivot's forward is the hinge line, so the swing is a roll about it.
+        _pivot.localRotation = _pivot.localRotation * Quaternion.AngleAxis(angle - CurrentAngle, Vector3.forward);
+        CurrentAngle = angle;
 
-        if (Hinge != null)
-            Hinge.useSpring = false;
+        if (!_isOpen && CurrentAngle >= Mathf.Min(buttonClearAngle, openAngle))
+            MarkOpen();
     }
 
-    private void LockCaseOpen()
+    private IEnumerator SwingOpen()
+    {
+        // Let the hand go a frame after the select that started this, not inside its callback; the
+        // interactable restores the body's settings as it lets go, so kinematic is set after that.
+        yield return null;
+        ReleaseGrab();
+        MakeBodyKinematic();
+        for (float t = 0f; t < swingSeconds; t += Time.deltaTime)
+        {
+            // Ease out: quick off the button, soft onto the desk.
+            float k = Mathf.Clamp01(t / swingSeconds);
+            SetAngle(openAngle * (1f - (1f - k) * (1f - k)));
+            yield return null;
+        }
+        SetAngle(openAngle);
+        _opening = false;
+    }
+
+    private void MarkOpen()
     {
         SetIsOpen(true);
-        _forceOpening = false;
-
-        // Release the grab before touching the Rigidbody. While the case is
-        // still selected, the XRGrabInteractable keeps driving the body toward
-        // the player's hand, so freezing it here can leave the case stuck in a
-        // pose the hinge never actually reached.
-        ReleaseGrab();
-
-        // Narrow the hinge limits to a small window at the open angle and keep
-        // the spring pushing into it. openAngleThreshold is only the point at
-        // which the case counts as open; the case still has to finish its swing
-        // before it is frozen, otherwise it stops short of the open position.
-        float openAngle = GetOpenTargetAngle();
-        JointLimits limits = Hinge.limits;
-        limits.min = openAngle >= 0f ? openAngle - lockAngleTolerance : openAngle;
-        limits.max = openAngle >= 0f ? openAngle : openAngle + lockAngleTolerance;
-        Hinge.limits = limits;
-
-        ApplyOpenAssist();
-        StartCoroutine(FreezeWhenOpen(openAngle));
-
-        //Unlock THE button
         if (launchButton != null)
-        {
             launchButton.UnlockButton();
-        }
     }
 
     // Cancels any in-progress selection, then takes the interactable out of
-    // play so the case cannot be grabbed again once it is open.
+    // play so the case cannot be selected again once it is opening.
     private void ReleaseGrab()
     {
         if (_grabInteractable == null)
@@ -235,53 +202,10 @@ public class ButtonCaseController : MonoBehaviour, ISessionInteractable
         _grabInteractable.enabled = false;
     }
 
-    // Waits for the spring to carry the case the rest of the way open, then
-    // freezes it there. The timeout is a backstop: if something blocks the
-    // swing, the case still ends up locked rather than swinging forever.
-    private IEnumerator FreezeWhenOpen(float openAngle)
-    {
-        float deadline = Time.time + lockSettleTimeout;
-
-        while (Time.time < deadline &&
-               Mathf.Abs(Hinge.angle - openAngle) > lockAngleTolerance)
-        {
-            yield return new WaitForFixedUpdate();
-        }
-
-        RemoveOpenAssist();
-
-        Rigidbody rb = GetComponent<Rigidbody>();
-        if (rb != null)
-        {
-            rb.linearVelocity = Vector3.zero;
-            rb.angularVelocity = Vector3.zero;
-            rb.isKinematic = true;
-        }
-    }
-
-    private float GetOpenTargetAngle()
-    {
-        JointLimits limits = Hinge.limits;
-        return Mathf.Abs(limits.max) >= Mathf.Abs(limits.min) ? limits.max : limits.min;
-    }
-
     private void UnlockCaseForTesting()
     {
-        SetIsOpen(true);
-
-        Collider caseCollider = GetComponent<Collider>();
-        if (caseCollider != null)
-            caseCollider.enabled = false;
-
-        Rigidbody rb = GetComponent<Rigidbody>();
-        if (rb != null)
-            rb.isKinematic = true;
-
-        var grabInteractable = GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
-        if (grabInteractable != null)
-            grabInteractable.enabled = false;
-
-        if (launchButton != null)
-            launchButton.UnlockButton();
+        ReleaseGrab();
+        MakeBodyKinematic();
+        SetAngle(openAngle);
     }
 }
