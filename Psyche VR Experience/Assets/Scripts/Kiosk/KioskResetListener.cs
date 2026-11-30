@@ -10,7 +10,8 @@ namespace PsycheVR.Kiosk
     /// for a visitor holding two props to fall into; this one needs a deliberate hand shape on each
     /// controller, and nothing in Event mode uses Y or the stick click. After
     /// <see cref="indicatorDelaySeconds"/> the shared <see cref="HoldRingHud"/> appears mid-view and fills;
-    /// completing the hold reloads the master scene in Event mode, which resets every object.
+    /// completing the hold reloads the master scene, which resets every object: back to the Story / Event
+    /// select screen in a build that opens on it, otherwise straight back into Event mode.
     ///
     /// Ticks on unscaled time so it works while the game is paused. F9 in the editor.
     /// </summary>
@@ -104,8 +105,9 @@ namespace PsycheVR.Kiosk
 
         private void ResetRoom()
         {
-            Debug.Log($"{LogPrefix} Reset combo held {holdSeconds:0.#}s; reloading Event mode.", this);
-            GameModeManager.SwitchTo(GameMode.Event);
+            GameMode target = GameModeManager.EventResetTarget;
+            Debug.Log($"{LogPrefix} Reset combo held {holdSeconds:0.#}s; reloading into {target}.", this);
+            GameModeManager.SwitchTo(target);
         }
     }
 }

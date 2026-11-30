@@ -19,9 +19,11 @@ namespace PsycheVR.Kiosk
     /// starts at the visitor's first input, so handoff time does not
     /// count against them. Only clock expiry starts the launch video: that is the sponsor's
     /// "soft nudge" ending. Finishing the puzzle is logged but never ends the session early;
-    /// what the room does on completion belongs to the puzzle's own listeners. The visitor may keep
-    /// exploring afterwards; nothing fires again until the helper resets the room
-    /// (<see cref="KioskResetListener"/>), which reloads the scene.
+    /// what the room does on completion belongs to the puzzle's own listeners. After the video the
+    /// visitor is in free play; nothing fires again until the helper resets the room
+    /// (<see cref="KioskResetListener"/>), which reloads the scene. The hand-over message that used to
+    /// follow the video is kept behind <see cref="showHandoverMessage"/>, which is off: the player may
+    /// own the headset, so nobody is told to hand it back.
     ///
     /// The first input is both triggers squeezed together (TG-324), with the puzzle success tone, and
     /// until then nothing in the room can be touched: no hover, no grab, no XRI press, and the hands
@@ -69,9 +71,11 @@ namespace PsycheVR.Kiosk
         [SerializeField] private PuzzleCompletion puzzle;
 
         [Header("Hand-over message")]
+        [Tooltip("Show the message below after the launch video. Off: the video is followed by free play with nothing on screen.")]
+        [SerializeField] private bool showHandoverMessage = false;
         [Tooltip("Headset camera the message locks to. Unset: Camera.main.")]
         [SerializeField] private Transform cameraTransform;
-        [Tooltip("Shown after the launch video ends.")]
+        [Tooltip("Shown after the launch video ends, when the switch above is on.")]
         [TextArea]
         [SerializeField] private string messageText = "Thanks for exploring Psyche.\nPlease hand the headset to the event team.";
         [Tooltip("Seconds the message stays fully visible.")]
@@ -96,7 +100,7 @@ namespace PsycheVR.Kiosk
         private bool _armReady;
         private bool _puzzleLogged;
         private VideoPlayer _videoPlayer;
-        private bool _messageShown;
+        private bool _freePlayStarted;
 
         /// <summary>Current phase of the session.</summary>
         public Phase CurrentPhase { get; private set; } = Phase.Armed;
@@ -123,7 +127,7 @@ namespace PsycheVR.Kiosk
             if (launchVideo == null)
                 launchVideo = FindFirstObjectByType<play_video>();
             if (launchVideo == null)
-                Debug.LogError($"{LogPrefix} No play_video in '{gameObject.scene.name}'; the session will end with the message only.", this);
+                Debug.LogError($"{LogPrefix} No play_video in '{gameObject.scene.name}'; the session will end without a video.", this);
 
             if (puzzle == null)
                 puzzle = GetComponent<PuzzleCompletion>();
@@ -314,14 +318,14 @@ namespace PsycheVR.Kiosk
 
             if (launchVideo == null)
             {
-                ShowMessage();
+                BeginFreePlay();
                 return;
             }
 
             _videoPlayer = launchVideo.GetComponent<VideoPlayer>();
             if (_videoPlayer == null)
             {
-                Debug.LogError($"{LogPrefix} '{launchVideo.name}' has no VideoPlayer; the message will show after the margin only.", this);
+                Debug.LogError($"{LogPrefix} '{launchVideo.name}' has no VideoPlayer; free play starts after the margin only.", this);
             }
             else
             {
@@ -330,12 +334,12 @@ namespace PsycheVR.Kiosk
             }
 
             launchVideo.StartVideo();
-            StartCoroutine(ShowMessageWhenVideoShouldBeOver());
+            StartCoroutine(BeginFreePlayWhenVideoShouldBeOver());
         }
 
         private void HandleVideoEnded(VideoPlayer source)
         {
-            ShowMessage();
+            BeginFreePlay();
         }
 
         private void HandleVideoError(VideoPlayer source, string message)
@@ -346,10 +350,10 @@ namespace PsycheVR.Kiosk
         /// <summary>
         /// Backstop for a video whose end event never arrives (looping clip, codec
         /// failure): waits for the player to prepare, then the clip length plus a margin.
-        /// Whichever of this and <see cref="HandleVideoEnded"/> comes first shows the
-        /// message; the other is a no-op.
+        /// Whichever of this and <see cref="HandleVideoEnded"/> comes first starts free
+        /// play; the other is a no-op.
         /// </summary>
-        private IEnumerator ShowMessageWhenVideoShouldBeOver()
+        private IEnumerator BeginFreePlayWhenVideoShouldBeOver()
         {
             float deadline = Time.unscaledTime + videoPrepareTimeoutSeconds;
             while (_videoPlayer != null && !_videoPlayer.isPrepared && Time.unscaledTime < deadline)
@@ -357,22 +361,26 @@ namespace PsycheVR.Kiosk
 
             float length = _videoPlayer != null && _videoPlayer.isPrepared ? (float)_videoPlayer.length : 0f;
             if (length <= 0f)
-                Debug.LogWarning($"{LogPrefix} Video length unknown; showing the message after {videoEndMarginSeconds:0.#}s.", this);
+                Debug.LogWarning($"{LogPrefix} Video length unknown; free play starts after {videoEndMarginSeconds:0.#}s.", this);
 
             // Realtime on purpose: the scene's VideoPlayer runs on UnscaledGameTime
             // (m_TimeUpdateMode: 2), so the clip, this timer and the fades share one clock.
             // Switch that setting to GameTime and this fallback drifts whenever the game pauses.
             yield return new WaitForSecondsRealtime(length + videoEndMarginSeconds);
-            ShowMessage();
+            BeginFreePlay();
         }
 
-        private void ShowMessage()
+        /// <summary>The video is over: free play, with the hand-over message only when it is switched on.</summary>
+        private void BeginFreePlay()
         {
-            if (_messageShown)
+            if (_freePlayStarted)
                 return;
 
-            _messageShown = true;
+            _freePlayStarted = true;
             CurrentPhase = Phase.FreePlay;
+            Debug.Log($"{LogPrefix} Free play.", this);
+            if (!showHandoverMessage)
+                return;
 
             Transform camera = cameraTransform != null ? cameraTransform : Camera.main != null ? Camera.main.transform : null;
             if (camera == null)
@@ -382,7 +390,6 @@ namespace PsycheVR.Kiosk
             }
 
             HandoverMessage.Spawn(camera, messageDistance).Show(messageText, messageFadeSeconds, messageHoldSeconds);
-            Debug.Log($"{LogPrefix} Free play.", this);
         }
     }
 }

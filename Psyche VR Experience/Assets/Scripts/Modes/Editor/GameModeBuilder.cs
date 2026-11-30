@@ -7,8 +7,9 @@ using UnityEngine;
 namespace PsycheVR.Modes.Editor
 {
     /// <summary>
-    /// Builds the two Android flavors of the game, one per <see cref="GameMode"/>.
-    /// Each build temporarily writes the flavor's mode into
+    /// Builds the Android flavors of the game. Select is the one APK that holds both modes: it opens on
+    /// the Story / Event select screen. Event and Story boot straight into one mode.
+    /// Each build temporarily writes the flavor's start mode into
     /// <c>Assets/Resources/GameModeConfig.asset</c>, builds the master scene as the
     /// only scene, and then restores the asset, so the checked-in default never changes.
     ///
@@ -37,6 +38,9 @@ namespace PsycheVR.Modes.Editor
         private const string OutputFileExtension = ".apk";
 
         private const int ExitCodeFailure = 1;
+
+        [MenuItem(MenuRoot + "Select screen (Story and Event)", priority = 0)]
+        public static void BuildSelect() => BuildFlavors(GameMode.Select);
 
         [MenuItem(MenuRoot + "Event")]
         public static void BuildEvent() => BuildFlavors(GameMode.Event);
