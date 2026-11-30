@@ -15,7 +15,7 @@ namespace PsycheVR.Modes
         /// <summary>Resource name the manager loads. Must match the asset file name.</summary>
         public const string AssetName = "GameModeConfig";
 
-        [Tooltip("Mode the application boots into.")]
+        [Tooltip("Mode the application boots into. Select opens on the Story / Event select screen.")]
         [SerializeField] private GameMode defaultMode = GameMode.Event;
 
         /// <summary>Mode the application boots into.</summary>

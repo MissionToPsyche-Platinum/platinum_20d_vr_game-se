@@ -20,7 +20,7 @@ namespace PsycheVR.Modes
 
         private void OnDrawGizmos()
         {
-            Gizmos.color = mode == GameMode.Story ? Color.cyan : Color.magenta;
+            Gizmos.color = mode == GameMode.Story ? Color.cyan : mode == GameMode.Event ? Color.magenta : Color.yellow;
             Gizmos.DrawWireSphere(transform.position, GizmoRadius);
             Gizmos.DrawLine(transform.position, transform.position + transform.forward * GizmoForwardLength);
         }

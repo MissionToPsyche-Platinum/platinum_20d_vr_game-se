@@ -14,7 +14,8 @@ namespace PsycheVR.Modes
     /// while the default mode is Event; they are authoring husks slated for removal.
     ///
     /// Used to hide the launch button station in Event mode (the kiosk ends with the
-    /// video auto-playing) and to hide the kiosk systems in Story mode.
+    /// video auto-playing), to hide the kiosk systems in Story mode, and to show the
+    /// select screen only while the player is choosing a mode.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class ModeGate : MonoBehaviour
