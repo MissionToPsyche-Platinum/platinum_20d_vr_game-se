@@ -1,0 +1,8 @@
+Selected 31 unique sessions; 1 open sessions excluded from exit rate
+Metric                    | Value                                 | Target
+-------------------------------------------------------------------------------------
+Event Completion Rate     | 64.52% (20/31)                        | >= 70%
+Field Abnormal Exit Rate  | 0.00% (0/30)                          | 0%
+Scene load time           | 4.80 s                                | <= 10 s
+Field frame rate          | fps: 71.49; overruns > 17.4 ms: 1.10% | overruns < 1%
+Wrote sessions.csv

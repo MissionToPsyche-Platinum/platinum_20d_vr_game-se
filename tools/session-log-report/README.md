@@ -46,3 +46,6 @@ root to check the fixture answers, CLI output, filters, CSV and reader boundarie
 The completed
 [October 19 Drive-log audit (#313)](audits/2026-10-19/README.md) includes the
 201-session output, index reconciliation, three raw-log checks and data limitations.
+
+The [November 6 event results (TG-378 / TG-379)](audits/2026-11-06/README.md)
+record the 31 selected event sessions, T10 results, source hashes, and limitations.
