@@ -1,5 +1,39 @@
 # Story integration: Intro (US 218), Build (US 220), and Launch (US 230)
 
+## TG-374 / TG-375: date-card sting
+
+StoryDirector's **Date Card Sting** field accepts the date-card AudioClip. Clip
+selection/assignment is pending. An empty field keeps the existing silent dates.
+The director plays the sting when showing Intro, the bedroom arrival date, and
+the launch date after returning to mission control. Re-enabling the director
+while an Intro or completed-return launch date is presented plays it again.
+The memory fade itself does not trigger this sting.
+
+Add an AudioSource to the StoryDirector object before Play mode for saved volume
+and mixer tuning; reserve that source for story cues and turn **Play On Awake**
+off. If absent, the director creates one at runtime when the first assigned sting
+plays. Playback uses a non-looping 2D source so distance from the director does
+not affect the cue, preserving the source's volume and mixer routing. Disabling
+the director stops its cue. Event mode does not start story audio.
+
+PlayMode regression coverage checks Intro playback, preserving volume, replay
+on re-enable, stopping on disable, bedroom-arrival timing, launch-return timing,
+and silence in Event mode. Existing no-clip fixtures continue to exercise date
+presentation without audio. Run `PsycheVR.Story.PlayModeTests` in Test Runner.
+
+Manual check after assigning the clip: enter Story mode, hear one sting with
+the Intro date, grab the spacecraft and hear the next sting with the bedroom
+arrival date, then finish the puzzle and press child launch to hear the return
+date sting. Check Event mode remains silent. Zach still tunes volume on the
+headset. Memory-transition sound and bedroom room-tone looping are later slices
+of TG-374; this date-card change does not complete the whole story.
+
+Verified November 28, 2026 with Unity 6000.3.8f1: all 23 Story PlayMode tests
+passed. These use a generated test clip; listening checks with the selected
+production clip and headset volume tuning remain pending.
+
+## Scene setup
+
 Bedroom contains StoryDirector at the scene root and a Story-only group "Story"
 (ModeGate Story) holding StoryDeskStart, the StoryDateCard prefab and the
 ObjectiveHighlight prefab (Assets/Prefabs/Story). The director's Date Card and

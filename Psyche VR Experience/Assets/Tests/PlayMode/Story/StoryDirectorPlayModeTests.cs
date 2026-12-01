@@ -19,6 +19,7 @@ namespace PsycheVR.Story.PlayModeTests
         private Component highlight;
         private Keyboard keyboard;
         private Material memoryMaterial;
+        private AudioClip dateSting;
         private float previousTimeScale;
         private PropertyInfo activeMode;
         private object previousMode;
@@ -41,6 +42,7 @@ namespace PsycheVR.Story.PlayModeTests
         {
             Application.logMessageReceived -= CapturePhaseLog;
             if (owner != null) UnityEngine.Object.DestroyImmediate(owner);
+            if (dateSting != null) UnityEngine.Object.DestroyImmediate(dateSting);
             if (memoryMaterial != null) UnityEngine.Object.DestroyImmediate(memoryMaterial);
             Time.timeScale = previousTimeScale;
             if (activeMode != null) activeMode.SetValue(null, previousMode);
@@ -128,18 +130,82 @@ namespace PsycheVR.Story.PlayModeTests
             grabEvent.GetType().GetMethod("Invoke").Invoke(grabEvent, new[] { Activator.CreateInstance(argsType) });
         }
 
+        private void AssignDateSting()
+        {
+            dateSting = AudioClip.Create("Date sting test", 44100 * 5, 1, 44100, false);
+            Assign("dateCardSting", dateSting);
+            owner.AddComponent<AudioListener>();
+        }
+
+        [UnityTest]
+        public IEnumerator DateStingPlaysWithIntroAndStopsWhenDirectorIsDisabled()
+        {
+            CreateDirector("Story");
+            AssignDateSting();
+            var source = owner.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.volume = 0.25f;
+            yield return null;
+            Assert.That(Read(card, "IsVisible"), Is.True);
+            Assert.That(source.isPlaying, Is.True);
+            Assert.That(source.volume, Is.EqualTo(0.25f), "Preserve headset volume tuning.");
+            Assert.That(source.loop || source.playOnAwake, Is.False);
+            Assert.That(source.spatialBlend, Is.Zero);
+            ((Behaviour)director).enabled = false;
+            Assert.That(source.isPlaying, Is.False);
+            ((Behaviour)director).enabled = true;
+            yield return null;
+            Assert.That(source.isPlaying, Is.True, "Showing Intro again should replay the sting.");
+            Assert.That(owner.GetComponents<AudioSource>().Length, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator AssignedDateStingStaysSilentInEventMode()
+        {
+            CreateDirector("Event");
+            AssignDateSting();
+            yield return null;
+            Assert.That(Read(card, "IsVisible"), Is.False);
+            Assert.That(owner.GetComponent<AudioSource>(), Is.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator LaunchStingWaitsForDeskReturnAndReplaysOnReenable()
+        {
+            CreateDirector("Story");
+            AssignDateSting();
+            yield return null;
+            var source = owner.GetComponent<AudioSource>();
+            source.Stop();
+            director.GetType().GetMethod("GoTo").Invoke(director, new object[] { StoryPhase.RealLaunch });
+            Assert.That(source.isPlaying, Is.False);
+            director.GetType().GetMethod("FinishDeskReturn", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(director, null);
+            yield return null;
+            Assert.That(Read(card, "IsVisible"), Is.True);
+            Assert.That(source.isPlaying, Is.True);
+            ((Behaviour)director).enabled = false;
+            ((Behaviour)director).enabled = true;
+            yield return null;
+            Assert.That(source.isPlaying, Is.True);
+        }
+
         [UnityTest]
         public IEnumerator GrabTeleportsThenShows2003InBedroomAndEntersBuildOnce()
         {
             CreateDirector("Story");
+            AssignDateSting();
             var grabEvent = ConfigureMemory(out var rig, out var anchor, out var camera);
             yield return null;
+            var source = owner.GetComponent<AudioSource>();
+            source.Stop();
             Time.timeScale = 0f;
             Grab(grabEvent);
             Grab(grabEvent);
             Assert.That(Phase, Is.EqualTo(StoryPhase.Memory));
             Assert.That(rig.position, Is.EqualTo(Vector3.zero));
             Assert.That(Read(card, "IsVisible"), Is.False);
+            Assert.That(source.isPlaying, Is.False, "The date sting waits for arrival.");
             Assert.That(Read(highlight, "Target"), Is.Null);
             yield return new WaitForSecondsRealtime(0.05f);
             Assert.That(Phase, Is.EqualTo(StoryPhase.Memory));
@@ -150,6 +216,7 @@ namespace PsycheVR.Story.PlayModeTests
             Assert.That(Quaternion.Angle(rig.rotation, anchor.rotation), Is.LessThan(0.01f));
             Assert.That(Read(card, "IsVisible"), Is.True);
             Assert.That(Read(card, "CurrentText"), Is.EqualTo("October 2003"));
+            Assert.That(source.isPlaying, Is.True, "The bedroom arrival date plays its sting.");
             var forward = Vector3.ProjectOnPlane(camera.transform.forward, Vector3.up).normalized;
             Assert.That(Vector3.Distance(card.transform.position, camera.transform.position + forward * 1.6f), Is.LessThan(0.001f));
             yield return new WaitForSecondsRealtime(0.1f);

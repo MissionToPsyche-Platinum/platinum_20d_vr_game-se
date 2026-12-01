@@ -21,6 +21,10 @@ namespace PsycheVR.Story
         [SerializeField] private StoryText storyText;
         [SerializeField] private StoryDateCard dateCard;
         [SerializeField] private ObjectiveHighlight objectiveHighlight;
+        [Header("Story audio")]
+        [Tooltip("One-shot sting played with each date card. Richard assigns the clip.")]
+        [SerializeField] private AudioClip dateCardSting;
+        private AudioSource dateCardAudio;
         [Tooltip("Assign the model spacecraft when the story target is finalized.")]
         [SerializeField] private Transform introSpacecraft;
         [Tooltip("Rig teleporter used for the memory trip and the return to the desk.")]
@@ -153,7 +157,7 @@ namespace PsycheVR.Story
                 if (introGrab != null)
                     introGrab.selectEntered.AddListener(OnIntroGrabbed);
                 if (dateCard != null && storyText != null)
-                    dateCard.Show(storyText.IntroDateText);
+                    ShowDateCard(storyText.IntroDateText);
                 if (objectiveHighlight != null)
                     objectiveHighlight.Show(introSpacecraft);
             }
@@ -173,7 +177,29 @@ namespace PsycheVR.Story
 
             UpdateLaunchButtons();
             if (phase == StoryPhase.RealLaunch && deskReturnComplete && !realLaunchPressed && dateCard != null)
-                dateCard.Show(storyText != null ? storyText.LaunchDateText : string.Empty);
+                ShowDateCard(storyText != null ? storyText.LaunchDateText : string.Empty);
+        }
+
+        /// <summary>Shows a date and plays its optional sting from the director.</summary>
+        private void ShowDateCard(string text, Transform placementAnchor = null)
+        {
+            if (dateCard == null || !isActiveAndEnabled || !GameModeManager.IsStory)
+                return;
+
+            dateCard.Show(text, placementAnchor);
+            if (dateCardSting == null)
+                return;
+
+            if (dateCardAudio == null)
+            {
+                dateCardAudio = GetComponent<AudioSource>();
+                if (dateCardAudio == null)
+                    dateCardAudio = gameObject.AddComponent<AudioSource>();
+                dateCardAudio.playOnAwake = false;
+                dateCardAudio.loop = false;
+                dateCardAudio.spatialBlend = 0f;
+            }
+            dateCardAudio.PlayOneShot(dateCardSting);
         }
 
         private void UpdateLaunchButtons()
@@ -226,7 +252,7 @@ namespace PsycheVR.Story
             deskReturnComplete = true;
             if (!isActiveAndEnabled || !GameModeManager.IsStory || CurrentPhase != StoryPhase.RealLaunch)
                 return;
-            if (dateCard != null) dateCard.Show(storyText != null ? storyText.LaunchDateText : string.Empty);
+            ShowDateCard(storyText != null ? storyText.LaunchDateText : string.Empty);
             UpdateLaunchButtons();
         }
 
@@ -287,8 +313,7 @@ namespace PsycheVR.Story
                 return;
 
             showingMemoryDate = true;
-            if (dateCard != null)
-                dateCard.Show(storyText != null ? storyText.BuildDateText : string.Empty, memoryDateAnchor);
+            ShowDateCard(storyText != null ? storyText.BuildDateText : string.Empty, memoryDateAnchor);
             Advance(); // Memory is only the trip; keep its arrival card visible in Build.
             dateRoutine = StartCoroutine(HideMemoryDate());
         }
@@ -318,6 +343,7 @@ namespace PsycheVR.Story
 
         private void OnDisable()
         {
+            if (dateCardAudio != null) dateCardAudio.Stop();
             StopWatchingPuzzle();
             CancelMemoryTrip();
             ClearMemoryDate();
