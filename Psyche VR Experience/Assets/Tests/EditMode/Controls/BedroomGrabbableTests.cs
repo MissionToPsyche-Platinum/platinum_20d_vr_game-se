@@ -44,14 +44,10 @@ namespace PsycheVR.Controls.Tests
             Assert.That(stuck, Is.Empty, "Static grabbables do not move when held: " + string.Join(", ", stuck));
         }
 
-        // toy_001 (TG-83) has its collider switched off and falls through the floor at scene start, so nobody can
-        // reach it. Left as is in Sprint 12 by decision; Sprint 13 either fixes it or removes its grab component.
-        private static readonly string[] KnownBroken = { "toy_001" };
-
         [Test]
         public void EveryGrabbableHasABodyAndASolidCollider()
         {
-            foreach (var g in grabbables.Where(g => !KnownBroken.Contains(g.name)))
+            foreach (var g in grabbables)
             {
                 Assert.That(g.GetComponent<Rigidbody>(), Is.Not.Null, $"{PathOf(g.transform)} has no Rigidbody.");
                 Assert.That(g.GetComponentsInChildren<Collider>(true).Any(c => c.enabled && !c.isTrigger), Is.True,
