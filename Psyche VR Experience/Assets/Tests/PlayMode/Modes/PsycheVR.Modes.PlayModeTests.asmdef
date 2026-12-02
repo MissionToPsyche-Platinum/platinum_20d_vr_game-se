@@ -3,6 +3,7 @@
     "rootNamespace": "PsycheVR.Modes.PlayModeTests",
     "references": [
         "Unity.XR.Interaction.Toolkit",
+        "Unity.TextMeshPro",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

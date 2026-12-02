@@ -48,12 +48,22 @@ namespace PsycheVR.Modes.PlayModeTests
             LogAssert.ignoreFailingMessages = true;
         }
 
-        [TearDown]
-        public void Restore()
+        /// <summary>Leaves an empty scene behind, so the live Bedroom (its director, kiosk and rig) cannot touch later tests.</summary>
+        [UnityTearDown]
+        public IEnumerator Restore()
         {
+            var bedroom = SceneManager.GetSceneByName(SceneName);
+            if (bedroom.IsValid() && bedroom.isLoaded)
+            {
+                var empty = SceneManager.CreateScene("After " + SceneName + " " + Guid.NewGuid().ToString("N"));
+                SceneManager.SetActiveScene(empty);
+                yield return SceneManager.UnloadSceneAsync(bedroom);
+            }
             Set("ActiveMode", previousActive);
             Set("StartMode", previousStart);
             Time.timeScale = previousTimeScale;
+            Type.GetType("PsycheVR.Gameplay.HandPhysics, Assembly-CSharp", true).GetProperty("Locked").SetValue(null, false);
+            LogAssert.ignoreFailingMessages = false;
         }
 
         /// <summary>Boots the scene as a build whose start mode is <paramref name="startMode"/> would.</summary>
@@ -175,6 +185,52 @@ namespace PsycheVR.Modes.PlayModeTests
         }
 
         [UnityTest]
+        public IEnumerator BedroomBoardShowsTheStoryLineWhenTheSpacecraftIsBuilt()
+        {
+            yield return Boot("Story");
+            var link = All("StoryBuildBoard", false).Single();
+            var screen = All("PuzzleBoardScreen", false).Single(s => s.transform.IsChildOf(link.transform));
+            var text = (ScriptableObject)link.GetType().GetField("storyText", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(link);
+            string line = (string)text.GetType().GetProperty("BuildComplete").GetValue(text);
+            Assert.That(screen.GetType().GetProperty("CompleteTitle").GetValue(screen), Is.EqualTo(line));
+
+            // The board owns the bedroom puzzle's completion watcher, which the story reuses.
+            var watcher = link.GetComponents<MonoBehaviour>().Single(c => c != null && c.GetType().Name == "PuzzleCompletion");
+            Assert.That(watcher.GetType().GetProperty("PuzzleRoot").GetValue(watcher), Is.SameAs(link.transform));
+
+            // What the watcher's Completed event runs.
+            link.GetType().GetMethod("ShowComplete", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(link, null);
+            yield return null;
+            var shown = screen.transform.parent.GetComponentsInChildren<TMPro.TMP_Text>(false).Select(t => t.text).ToArray();
+            Assert.That(shown, Does.Contain(line), "The completion page shows the story's line.");
+        }
+
+        [UnityTest]
+        public IEnumerator BoardScreensFitTheirPlaquesInBothRooms()
+        {
+            foreach (var mode in new[] { "Story", "Event" })
+            {
+                yield return Boot(mode);
+                foreach (var screen in All("PuzzleBoardScreen", false))
+                {
+                    var plaque = (Renderer)screen.GetType().GetField("plaque", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(screen);
+                    var canvas = screen.transform.parent.GetComponentsInChildren<Canvas>(false).Single(c => c.name == "PuzzleBoardCanvas");
+                    var rect = (RectTransform)canvas.transform;
+                    var corners = new Vector3[4];
+                    rect.GetWorldCorners(corners);
+                    float width = Vector3.Distance(corners[0], corners[3]), height = Vector3.Distance(corners[0], corners[1]);
+                    // The plaque's own size across and up its face: its local box is flat along local y.
+                    Vector3 size = Vector3.Scale(plaque.localBounds.size, plaque.transform.lossyScale);
+                    float faceLong = Mathf.Max(Mathf.Abs(size.x), Mathf.Abs(size.z)), faceShort = Mathf.Min(Mathf.Abs(size.x), Mathf.Abs(size.z));
+                    Assert.That(width, Is.LessThan(faceLong).And.GreaterThan(faceLong * 0.7f), $"{mode}: screen width fits the plaque.");
+                    Assert.That(height, Is.LessThan(faceShort).And.GreaterThan(faceShort * 0.5f), $"{mode}: screen height fits the plaque.");
+                    foreach (var corner in corners)
+                        Assert.That(plaque.bounds.SqrDistance(corner), Is.LessThan(0.02f * 0.02f), $"{mode}: the screen lies on the plaque.");
+                }
+            }
+        }
+
+        [UnityTest]
         public IEnumerator StoryDeskPropsStayPutUnderPhysics()
         {
             yield return Boot("Story");
@@ -190,12 +246,19 @@ namespace PsycheVR.Modes.PlayModeTests
                 .SelectMany(r => r.GetComponentsInChildren<Transform>(true)).FirstOrDefault(t => t.name == "toy_001");
             Vector3 toyStart = toy != null ? toy.position : Vector3.zero;
 
+            var props = Root("StoryFreePlayProps").transform.Cast<Transform>().ToArray();
+            var propStarts = props.Select(p => p.position).ToArray();
+
             yield return new WaitForSeconds(SettleSeconds);
+
+            for (int i = 0; i < props.Length; i++)
+                Assert.That(Vector3.Distance(props[i].position, propStarts[i]), Is.LessThan(0.05f),
+                    $"{props[i].name} stays where it was placed.");
 
             Assert.That(Vector3.Distance(model.position, modelStart), Is.LessThan(0.01f), "The model rests on its stand.");
             Assert.That(model.GetComponent<Collider>().bounds.min.y, Is.GreaterThanOrEqualTo(standTop - 0.002f));
-            if (toy != null && toy.gameObject.activeInHierarchy)
-                Assert.That(toyStart.y - toy.position.y, Is.LessThan(0.05f), "The toy stays on the floor instead of falling through it.");
+            Assert.That(toy, Is.Not.Null);
+            Assert.That(Vector3.Distance(toy.position, toyStart), Is.LessThan(0.03f), "The toy stays on its shelf instead of falling through it.");
         }
     }
 }

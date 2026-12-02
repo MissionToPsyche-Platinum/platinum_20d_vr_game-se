@@ -87,7 +87,8 @@ namespace PsycheVR.Story.Tests
             Assert.That(Vector3.Distance(selectStart.transform.position, eventStart.transform.position), Is.LessThan(0.01f),
                 "Choosing Event leaves the player standing where they are.");
             Assert.That(Modes(GateAbove(Of("KioskSession").Single().transform)), Is.EqualTo(new[] { "Event" }), "No kiosk clock while choosing.");
-            Assert.That(Modes(GateAbove(Of("StoryDirector").Single().transform)), Is.EqualTo(new[] { "Story" }), "No story while choosing.");
+            var storyRoot = scene.GetRootGameObjects().Single(go => go.name == "Story");
+            Assert.That(Modes(GateAbove(storyRoot.transform)), Is.EqualTo(new[] { "Story" }), "No story objects while choosing.");
         }
 
         [Test]
