@@ -24,6 +24,9 @@ namespace PsycheVR.Story.PlayModeTests
         private Transform returnAnchor;
         private Component[] zones;
         private Material fadeMaterial;
+        private AudioClip storyClip;
+        private AudioSource StoryAudio(string name) => (AudioSource)director.GetType()
+            .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(director);
 
         private static Type RuntimeType(string name) => Type.GetType(name + ", Assembly-CSharp", true);
         private static void Assign(Component target, string name, object value) => target.GetType()
@@ -44,6 +47,7 @@ namespace PsycheVR.Story.PlayModeTests
         public void TearDown()
         {
             if (owner != null) UnityEngine.Object.DestroyImmediate(owner);
+            if (storyClip != null) UnityEngine.Object.DestroyImmediate(storyClip);
             if (fadeMaterial != null) UnityEngine.Object.DestroyImmediate(fadeMaterial);
             activeMode.SetValue(null, previousMode);
         }
@@ -256,6 +260,11 @@ namespace PsycheVR.Story.PlayModeTests
         public IEnumerator PuzzleAndChildPressReturnRigThenUnlockRealLaunchWithoutF8()
         {
             CreateReturnFixture();
+            storyClip = AudioClip.Create("Story audio test", 44100 * 5, 1, 44100, false);
+            owner.AddComponent<AudioListener>();
+            Assign(director, "memoryTransition", storyClip);
+            Assign(director, "bedroomRoomTone", storyClip);
+            Assign(director, "dateCardSting", storyClip);
             yield return null;
             Call(director, "GoTo", StoryPhase.Build); // Earlier phases are a separate integration.
             yield return null; // Let PuzzleCompletion discover the scoped bedroom zones.
@@ -265,6 +274,7 @@ namespace PsycheVR.Story.PlayModeTests
             CompleteZone(zones[1]);
             Assert.That(Phase, Is.EqualTo(StoryPhase.ChildLaunch));
             Assert.That(IsUnlocked(childButton), Is.True);
+            Assert.That(StoryAudio("roomToneAudio").isPlaying, Is.True);
             Assert.That(IsUnlocked(button), Is.False);
 
             // A VideoPlayer makes an accidental child-button video start observable.
@@ -277,6 +287,8 @@ namespace PsycheVR.Story.PlayModeTests
             Call(childButton, "PressButton");
             Assert.That(Phase, Is.EqualTo(StoryPhase.RealLaunch));
             Assert.That(IsUnlocked(button), Is.False, "Real launch must stay locked during the fade.");
+            Assert.That(StoryAudio("transitionAudio").isPlaying, Is.True);
+            Assert.That(StoryAudio("roomToneAudio").isPlaying, Is.False);
             completed.Invoke();
             Assert.That(Phase, Is.EqualTo(StoryPhase.RealLaunch), "Stale video completion must not skip the return.");
             yield return new WaitForSecondsRealtime(0.3f);
@@ -285,6 +297,8 @@ namespace PsycheVR.Story.PlayModeTests
             Assert.That(card.GetType().GetProperty("CurrentText").GetValue(card), Is.EqualTo("October 2023"));
             Assert.That(card.GetType().GetProperty("IsVisible").GetValue(card), Is.True);
             Assert.That(videoStarts, Is.Zero);
+            Assert.That(StoryAudio("dateCardAudio").isPlaying, Is.True);
+            Assert.That(StoryAudio("roomToneAudio").isPlaying, Is.False);
             Assert.That(IsUnlocked(button), Is.True);
             Assert.That(IsUnlocked(childButton), Is.False);
             completed.Invoke();

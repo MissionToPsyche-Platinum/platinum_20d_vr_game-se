@@ -25,6 +25,16 @@ namespace PsycheVR.Story.Tests
                 var components = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<MonoBehaviour>(true))
                     .Where(component => component != null).ToArray();
                 var director = components.Single(component => component.GetType().FullName == "PsycheVR.Story.StoryDirector");
+                foreach (var audio in new[] {
+                    ("dateCardSting", "578802__nomiqbomi__synth-texture-3"),
+                    ("memoryTransition", "770064__vrymaa__nemorum_Clipped"),
+                    ("bedroomRoomTone", "766159__mernantau__bedroom-ambience") })
+                {
+                    var clip = (AudioClip)Field(director, audio.Item1);
+                    Assert.That(clip, Is.Not.Null, audio.Item1);
+                    Assert.That(clip.name, Is.EqualTo(audio.Item2));
+                    Assert.That(clip.length, Is.GreaterThan(0f));
+                }
                 var child = (Component)Field(director, "childLaunchButton");
                 var real = (Component)Field(director, "realLaunchButton");
                 var video = (Component)Field(director, "launchVideo");
