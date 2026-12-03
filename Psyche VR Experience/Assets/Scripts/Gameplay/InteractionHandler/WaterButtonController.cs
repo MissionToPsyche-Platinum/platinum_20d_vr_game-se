@@ -16,6 +16,8 @@ namespace PsycheVR.Gameplay
         private bool hotPressed;
         private bool coldPressed;
 
+        public bool IsDispensing => hotPressed || coldPressed;
+
         private void Awake()
         {
             hotOriginalPosition = hotButton.localPosition;
@@ -57,7 +59,7 @@ namespace PsycheVR.Gameplay
 
         private void UpdateWater()
         {
-            if (hotPressed || coldPressed)
+            if (IsDispensing)
             {
                 if (!waterStream.isEmitting)
                     waterStream.Play(false);
