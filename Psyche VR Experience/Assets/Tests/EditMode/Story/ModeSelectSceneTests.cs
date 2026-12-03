@@ -104,10 +104,20 @@ namespace PsycheVR.Story.Tests
             Assert.That(Modes(GateAbove(props.transform)), Is.EqualTo(new[] { "Story" }));
             var names = props.transform.Cast<Transform>().Select(t => t.name).ToArray();
             Assert.That(names.Count(n => n.StartsWith("InteractiveBook")), Is.EqualTo(4));
-            Assert.That(names.Count(n => n.StartsWith("BasketBall")), Is.EqualTo(4));
             Assert.That(names.Count(n => n.StartsWith("ScrappedPlan_")), Is.EqualTo(6));
-            foreach (var one in new[] { "Basketball_Hoop", "MissionHeadset", "CoffeeMug", "EventBookshelf" })
+            foreach (var one in new[] { "MissionHeadset", "CoffeeMug" })
                 Assert.That(names, Does.Contain(one));
+            Assert.That(names.Where(n => n.StartsWith("BasketBall") || n == "Basketball_Hoop" || n == "EventBookshelf"), Is.Empty,
+                "The bookshelf, the basketballs and the hoop are not in Story mission control.");
+
+            // The three shelf books rest on the bedroom bookshelf, not in mission control.
+            var bedroomShelf = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true)).First(t => t.name == "bookshelf");
+            Bounds shelfBounds = bedroomShelf.GetComponentsInChildren<Renderer>().Select(r => r.bounds).Aggregate((a, b) => { a.Encapsulate(b); return a; });
+            foreach (var book in new[] { "InteractiveBook 1", "InteractiveBook PsycheAtMars", "InteractiveBook CallingPsyche" })
+            {
+                var b = props.transform.Find(book).GetComponentInChildren<Renderer>().bounds;
+                Assert.That(shelfBounds.Contains(b.center), Is.True, $"{book} sits on the bedroom bookshelf.");
+            }
 
             // None of it may lean on the Event room, which is switched off in Story.
             var eventRoom = scene.GetRootGameObjects().Single(go => go.name == "Event_Room").transform;

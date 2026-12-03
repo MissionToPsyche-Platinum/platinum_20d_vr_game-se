@@ -260,5 +260,37 @@ namespace PsycheVR.Modes.PlayModeTests
             Assert.That(toy, Is.Not.Null);
             Assert.That(Vector3.Distance(toy.position, toyStart), Is.LessThan(0.03f), "The toy stays on its shelf instead of falling through it.");
         }
+
+        [UnityTest]
+        public IEnumerator StoryWaterCoolerStandsByTheDeskAndFillsItsGlass()
+        {
+            yield return Boot("Story");
+            Time.timeScale = 1f;   // Story opens paused; physics needs the clock.
+
+            var root = Root("StoryWaterCooler");
+            Assert.That(root.activeInHierarchy, Is.True, "Story has the water cooler.");
+            var cooler = root.transform.Find("Water_Cooler");
+            var glass = root.transform.Find("Glass");
+            Vector3 coolerStart = cooler.position, glassStart = glass.position;
+
+            yield return new WaitForSeconds(SettleSeconds);
+            Assert.That(Vector3.Distance(cooler.position, coolerStart), Is.LessThan(0.01f), "The cooler stands on the floor.");
+            Assert.That(Vector3.Distance(glass.position, glassStart), Is.LessThan(0.03f), "The glass stays on the desk.");
+
+            // Hold the glass under the spout and press Cold: the glass fills.
+            var zone = cooler.GetComponentsInChildren<MonoBehaviour>(true).First(m => m.GetType().Name == "WaterFillZone");
+            var dispenser = (MonoBehaviour)zone.GetType().GetField("dispenser", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(zone);
+            Assert.That(dispenser, Is.Not.Null, "The fill zone knows its dispenser.");
+            var body = glass.GetComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.position = zone.GetComponent<Collider>().bounds.center;
+            glass.position = body.position;
+            dispenser.GetType().GetMethod("PressCold").Invoke(dispenser, null);
+
+            yield return new WaitForSeconds(1.5f);
+            var level = glass.GetComponentsInChildren<Transform>(true).First(t => t.name == "Water_Pivot");
+            Assert.That(level.localScale.y, Is.GreaterThan(0.2f), "Water rises in the glass while Cold is held.");
+            dispenser.GetType().GetMethod("ReleaseCold").Invoke(dispenser, null);
+        }
     }
 }

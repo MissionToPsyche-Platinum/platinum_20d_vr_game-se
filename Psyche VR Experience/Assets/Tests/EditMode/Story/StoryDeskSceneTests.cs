@@ -99,6 +99,23 @@ namespace PsycheVR.Story.Tests
         }
 
         [Test]
+        public void ModelThenConsoleThenLaunchButtonRunLeftToRightAndTheDeskChairIsGone()
+        {
+            var console = Root("StoryOpsConsole");
+            float consoleX = RenderBounds(console).center.x;
+            float model = RenderBounds(Root("StorySpacecraftDisplay")).center.x;
+            var desks = Root("Player_Desk_setup (1)").transform;
+            float button = RenderBounds(desks.Cast<Transform>().Single(t => t.name == "Button_Section (2)").gameObject).center.x;
+            float start = Root("StartPoint_Story").transform.position.x;
+            Assert.That(model, Is.LessThan(consoleX), "The model stands left of the console.");
+            Assert.That(consoleX, Is.LessThan(button), "The launch button is right of the console.");
+            Assert.That(consoleX, Is.EqualTo(start).Within(0.05f), "The console is front and centre of the Story start spot.");
+            Assert.That(Mathf.DeltaAngle(console.transform.eulerAngles.y, 180f), Is.EqualTo(0f).Within(0.5f), "The console faces the player square on.");
+            Assert.That(desks.Cast<Transform>().Any(t => t.name == "Office Chair 3 (7)" && t.gameObject.activeInHierarchy), Is.False,
+                "The chair at the player's desk is removed.");
+        }
+
+        [Test]
         public void SpacecraftModelRestsOnItsStandClearOfTheDesk()
         {
             var model = Root("StorySpacecraftDisplay");

@@ -115,7 +115,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2b20241d0a699ff4a9682672b115c665, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WaterFillZone
-  dispenser: {fileID: 0}
+  dispenser: {fileID: 4040914641655286308}
 --- !u!1 &2490514511515298959
 GameObject:
   m_ObjectHideFlags: 0
@@ -426,10 +426,34 @@ MonoBehaviour:
       m_Calls: []
   m_SelectEntered:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 4040914641655286308}
+        m_TargetAssemblyTypeName: PsycheVR.Gameplay.WaterButtonController, Assembly-CSharp
+        m_MethodName: PressCold
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
   m_SelectExited:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 4040914641655286308}
+        m_TargetAssemblyTypeName: PsycheVR.Gameplay.WaterButtonController, Assembly-CSharp
+        m_MethodName: ReleaseCold
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
   m_FirstFocusEntered:
     m_PersistentCalls:
       m_Calls: []
@@ -5519,10 +5543,34 @@ MonoBehaviour:
       m_Calls: []
   m_SelectEntered:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 4040914641655286308}
+        m_TargetAssemblyTypeName: PsycheVR.Gameplay.WaterButtonController, Assembly-CSharp
+        m_MethodName: PressHot
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
   m_SelectExited:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 4040914641655286308}
+        m_TargetAssemblyTypeName: PsycheVR.Gameplay.WaterButtonController, Assembly-CSharp
+        m_MethodName: ReleaseHot
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
   m_FirstFocusEntered:
     m_PersistentCalls:
       m_Calls: []
@@ -5557,7 +5605,6 @@ GameObject:
   - component: {fileID: 3018956026876439107}
   - component: {fileID: 7611165674178750864}
   - component: {fileID: 7066526583966587599}
-  - component: {fileID: 1888038118693297365}
   m_Layer: 0
   m_Name: Spigot
   m_TagString: Untagged
@@ -10383,23 +10430,6 @@ ParticleSystemRenderer:
   m_MeshWeighting1: 1
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
---- !u!114 &1888038118693297365
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6375678134235569595}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e8d18297f1f6c7d4bae96a1ffa52ac19, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PsycheVR.Gameplay.WaterButtonController
-  waterStream: {fileID: 0}
-  steam: {fileID: 0}
-  hotButton: {fileID: 0}
-  coldButton: {fileID: 0}
-  pressOffset: {x: 0, y: 0, z: -0.005}
 --- !u!1 &6943783340534203739
 GameObject:
   m_ObjectHideFlags: 0
