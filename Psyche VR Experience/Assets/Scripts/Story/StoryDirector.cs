@@ -35,6 +35,7 @@ namespace PsycheVR.Story
         [SerializeField, Min(0f)] private float memoryDateDuration = 2.5f;
         private Coroutine pendingMemoryTrip;
         private Coroutine memoryTrip;
+        private Coroutine deskReturnTrip;
         private Coroutine dateRoutine;
         private bool showingMemoryDate;
 
@@ -78,13 +79,13 @@ namespace PsycheVR.Story
 
         public void Advance()
         {
-            if (started && isActiveAndEnabled && GameModeManager.IsStory)
+            if (started && isActiveAndEnabled && GameModeManager.IsStory && CurrentPhase != StoryPhase.FreePlay)
                 sequence.Advance();
         }
 
         public void GoTo(StoryPhase phase)
         {
-            if (started && isActiveAndEnabled && GameModeManager.IsStory)
+            if (started && isActiveAndEnabled && GameModeManager.IsStory && CurrentPhase != StoryPhase.FreePlay)
                 sequence.GoTo(phase);
         }
 
@@ -101,8 +102,27 @@ namespace PsycheVR.Story
                 ClearMemoryDate();
             Debug.Log($"[StoryDirector] Entering {phase}.", this);
             PresentPhase(phase);
+            if (phase == StoryPhase.FreePlay)
+                FinishStory();
             if (phase == StoryPhase.Build)
                 WatchBuildPuzzle();
+        }
+
+        /// <summary>FreePlay is terminal: release story listeners and pending work.</summary>
+        private void FinishStory()
+        {
+            StopWatchingPuzzle();
+            CancelMemoryTrip();
+            ClearMemoryDate();
+            UnsubscribeFromGrab();
+            UnsubscribeLaunchEvents();
+            sequence.PhaseChanged -= EnterPhase;
+            if (teleporter != null) teleporter.CancelTeleport(deskReturnTrip);
+            deskReturnTrip = null;
+            returningToDesk = false;
+            if (dateCard != null) dateCard.Hide();
+            if (objectiveHighlight != null) objectiveHighlight.Hide();
+            UpdateLaunchButtons();
         }
 
         private void WatchBuildPuzzle()
@@ -205,7 +225,7 @@ namespace PsycheVR.Story
 
             returningToDesk = true;
             Advance();
-            teleporter.TeleportTo(storyDeskReturn, returnFadeSeconds,
+            deskReturnTrip = teleporter.TeleportTo(storyDeskReturn, returnFadeSeconds,
                 returnHoldSeconds, returnFadeSeconds, FinishDeskReturn, AbandonDeskReturn);
         }
 
@@ -214,6 +234,7 @@ namespace PsycheVR.Story
         private void AbandonDeskReturn()
         {
             if (this == null) return;
+            deskReturnTrip = null;
             returningToDesk = false;
             if (isActiveAndEnabled && GameModeManager.IsStory && CurrentPhase == StoryPhase.RealLaunch)
                 UpdateLaunchButtons();
@@ -222,6 +243,7 @@ namespace PsycheVR.Story
         private void FinishDeskReturn()
         {
             if (this == null) return;
+            deskReturnTrip = null;
             returningToDesk = false;
             deskReturnComplete = true;
             if (!isActiveAndEnabled || !GameModeManager.IsStory || CurrentPhase != StoryPhase.RealLaunch)
@@ -241,7 +263,7 @@ namespace PsycheVR.Story
 
         private void SubscribeLaunchEvents()
         {
-            if (launchEventsSubscribed)
+            if (launchEventsSubscribed || CurrentPhase == StoryPhase.FreePlay)
                 return;
 
             if (launchVideo != null) launchVideo.OnVideoCompleted.AddListener(HandleLaunchVideoCompleted);
@@ -334,6 +356,11 @@ namespace PsycheVR.Story
         {
             if (started && GameModeManager.IsStory)
             {
+                if (CurrentPhase == StoryPhase.FreePlay)
+                {
+                    FinishStory();
+                    return;
+                }
                 SubscribeLaunchEvents();
                 PresentPhase(sequence.CurrentPhase);
                 if (CurrentPhase == StoryPhase.Build)

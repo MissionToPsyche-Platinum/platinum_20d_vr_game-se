@@ -252,3 +252,34 @@ the real VideoPlayer reference and the SlapKey wiring.
 Full Intro/Memory progression and manual Bedroom/video/headset checks remain
 outstanding. These fixture results do not establish end-to-end acceptance
 without F8.
+
+## TG-233 / TG-235: FreePlay ending state
+
+Entering FreePlay hides StoryDateCard and ObjectiveHighlight using their existing
+fade-out behavior, unsubscribes the director from grab, puzzle, launch-button,
+video-completion and phase-change events, and cancels pending story teleport/date
+work. The launch buttons remain story-gated. Both Advance and GoTo become no-ops;
+re-enabling the director cannot restart presentation or restore story listeners.
+Starting a new story requires the existing mode/scene reload flow.
+
+This changes only the ending coordinator. Placement of the free-exploration
+objects remains Zach's TG-234 task. PauseMenuController is unchanged: its Quit
+handler still raises onQuitRequested, restores paused time, and exits Play mode
+in the Editor or calls Application.Quit in a player build. Existing admin-menu
+access restrictions remain in effect.
+
+EditMode coverage checks hidden presentation, removed subscriptions, late grab,
+puzzle, launch, arrival and video callbacks, attempted phase jumps, and
+re-enable. It also calls the actual pause-menu Quit handler in EditMode (where
+Play mode is already stopped), verifying the quit event and time-scale restore.
+The PlayMode ending test waits for both presentations to deactivate, then checks
+that re-enable, a phase jump and F8 cannot bring them back.
+
+Manual scene acceptance: let the launch video finish in Story mode. Confirm the
+date/highlight disappear, interact with the free-play objects, and confirm no
+story prompts return. Use the existing admin pause menu's Quit action to exit.
+A physical headset exit and the full scene walkthrough remain manual checks;
+the automated Quit check does not terminate a running headset application.
+
+Verified December 2, 2026 in Unity 6000.3.8f1: 34/34 Story EditMode tests and
+21/21 Story PlayMode tests passed on the TG-233 branch.

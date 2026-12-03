@@ -59,6 +59,75 @@ namespace PsycheVR.Story.Tests
         }
 
         [Test]
+        public void FreePlayHidesPresentationUnsubscribesAndRejectsEveryLateTrigger()
+        {
+            var card = Presentation("StoryDateCard", "dateCard");
+            var highlight = Presentation("ObjectiveHighlight", "objectiveHighlight");
+            var grab = CreateGrabTarget();
+            var puzzle = CreatePuzzle();
+            var video = owner.AddComponent(Type.GetType("play_video, Assembly-CSharp", true));
+            directorType.GetField("launchVideo", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(director, video);
+            var completed = (UnityEngine.Events.UnityEvent)video.GetType().GetProperty("OnVideoCompleted").GetValue(video);
+            StartStory();
+            Assert.That(Property(card, "IsVisible"), Is.True);
+            Assert.That(Property(highlight, "IsVisible"), Is.True);
+            Call("GoTo", StoryPhase.Build);
+            Call("GoTo", StoryPhase.FreePlay);
+            Assert.That(Property(card, "IsVisible"), Is.False);
+            Assert.That(Property(highlight, "IsVisible"), Is.False);
+            Assert.That(puzzle.GetType().GetField("Completed", BindingFlags.Instance | BindingFlags.NonPublic)
+                .GetValue(puzzle), Is.Null);
+            Assert.That(directorType.GetField("launchEventsSubscribed", BindingFlags.Instance | BindingFlags.NonPublic)
+                .GetValue(director), Is.False);
+            var sequence = (StoryPhaseSequence)directorType.GetField("sequence", BindingFlags.Instance | BindingFlags.NonPublic)
+                .GetValue(director);
+            Assert.That(typeof(StoryPhaseSequence).GetField("PhaseChanged", BindingFlags.Instance | BindingFlags.NonPublic)
+                .GetValue(sequence), Is.Null);
+            foreach (var callback in new[] { "Advance", "HandleChildLaunchPressed", "HandleRealLaunchPressed",
+                "HandleLaunchVideoCompleted", "OnMemoryArrived", "FinishDeskReturn" }) Call(callback);
+            Grab(grab);
+            CompletePuzzle(puzzle);
+            completed.Invoke();
+            Call("GoTo", StoryPhase.Intro);
+            director.enabled = false;
+            Call("OnDisable");
+            director.enabled = true;
+            Call("OnEnable");
+            completed.Invoke();
+            Assert.That(Phase, Is.EqualTo(StoryPhase.FreePlay));
+            Assert.That(Property(card, "IsVisible"), Is.False);
+            Assert.That(Property(highlight, "IsVisible"), Is.False);
+            Assert.That(directorType.GetField("launchEventsSubscribed", BindingFlags.Instance | BindingFlags.NonPublic)
+                .GetValue(director), Is.False);
+        }
+
+        [Test]
+        public void PauseMenuQuitHandlerStillRaisesQuitAndRestoresTimeInFreePlay()
+        {
+            StartStory();
+            Call("GoTo", StoryPhase.FreePlay);
+            var pauseObject = new GameObject("Pause quit fixture");
+            pauseObject.SetActive(false); // Test the real Quit handler without creating scene UI/input.
+            pauseObject.transform.SetParent(owner.transform);
+            var menu = pauseObject.AddComponent(Type.GetType("PsycheVR.UI.PauseMenuController, Assembly-CSharp", true));
+            var quit = (UnityEngine.Events.UnityEvent)menu.GetType().GetField("onQuitRequested",
+                BindingFlags.Instance | BindingFlags.NonPublic).GetValue(menu);
+            int requests = 0;
+            quit.AddListener(() => requests++);
+            float previousScale = Time.timeScale;
+            try
+            {
+                Time.timeScale = 0f;
+                // EditMode safely exercises the Editor quit path: play mode is already stopped.
+                menu.GetType().GetMethod("OnQuitPressed", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(menu, null);
+                Assert.That(requests, Is.EqualTo(1));
+                Assert.That(Time.timeScale, Is.EqualTo(1f));
+                Assert.That(Phase, Is.EqualTo(StoryPhase.FreePlay));
+            }
+            finally { Time.timeScale = previousScale; }
+        }
+
+        [Test]
         public void BuildCompletionAdvancesOnceAndUnsubscribes()
         {
             var puzzle = CreatePuzzle();
