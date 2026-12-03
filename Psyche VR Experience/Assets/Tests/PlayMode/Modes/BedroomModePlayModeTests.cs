@@ -126,6 +126,9 @@ namespace PsycheVR.Modes.PlayModeTests
             Assert.That(Vector3.Distance(rig.position, start.transform.position), Is.LessThan(0.05f), "Story starts at its own spot.");
             var handPhysics = Type.GetType("PsycheVR.Gameplay.HandPhysics, Assembly-CSharp", true);
             Assert.That(handPhysics.GetProperty("Locked").GetValue(null), Is.False, "The select screen's lock does not follow the player into Story.");
+            var pause = All("PauseMenuController", false).Single();
+            Assert.That((bool)pause.GetType().GetProperty("IsMenuVisible").GetValue(pause), Is.False, "Story chosen on the select screen starts without the pause menu.");
+            Assert.That(Time.timeScale, Is.EqualTo(1f), "Story chosen on the select screen starts running.");
         }
 
         [UnityTest]
