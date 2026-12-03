@@ -1,36 +1,48 @@
 # Story integration: Intro (US 218), Build (US 220), and Launch (US 230)
 
-## TG-374 / TG-375: date-card sting
+## TG-374 / TG-375: story audio
 
-StoryDirector's **Date Card Sting** field accepts the date-card AudioClip. Clip
-selection/assignment is pending. An empty field keeps the existing silent dates.
-The director plays the sting when showing Intro, the bedroom arrival date, and
-the launch date after returning to mission control. Re-enabling the director
-while an Intro or completed-return launch date is presented plays it again.
-The memory fade itself does not trigger this sting.
+Bedroom's StoryDirector assigns the three clips already imported under
+`Assets/Audio/SFX`, using the roles recorded in `CREDITS.md`:
 
-Add an AudioSource to the StoryDirector object before Play mode for saved volume
-and mixer tuning; reserve that source for story cues and turn **Play On Awake**
-off. If absent, the director creates one at runtime when the first assigned sting
-plays. Playback uses a non-looping 2D source so distance from the director does
-not affect the cue, preserving the source's volume and mixer routing. Disabling
-the director stops its cue. Event mode does not start story audio.
+- **Memory Transition:** `770064__vrymaa__nemorum_Clipped.wav`, played when each
+  story slow-fade teleport begins (bedroom trip and mission-control return).
+- **Date Card Sting:** `578802__nomiqbomi__synth-texture-3.mp3`, played with Intro,
+  bedroom-arrival, and mission-control-return date cards, including re-presentation
+  when the director is enabled again. Missing clips leave presentation silent.
+- **Bedroom Room Tone:** `766159__mernantau__bedroom-ambience.wav`, looping from
+  bedroom arrival into Build, continuing through ChildLaunch, and stopping when
+  the return begins. Memory is the inbound teleport, so ambience waits for its
+  arrival callback instead of starting while the player is still at mission control.
+  Debug entry into Build/ChildLaunch also starts ambience.
 
-PlayMode regression coverage checks Intro playback, preserving volume, replay
-on re-enable, stopping on disable, bedroom-arrival timing, launch-return timing,
-and silence in Event mode. Existing no-clip fixtures continue to exercise date
-presentation without audio. Run `PsycheVR.Story.PlayModeTests` in Test Runner.
+All sources live on the director and use 2D playback. Separate sources keep the
+room loop independent from one-shot cues. **Date Card Volume**, **Transition
+Volume**, and **Room Tone Volume** are serialized 0–1 controls for Zach's headset
+mix; their initial value is 1 and does not establish final loudness approval.
+An existing director AudioSource can supply date-cue mixer routing/volume; reserve
+it for story cues and disable Play On Awake. Other sources are created as needed.
+Disabling the director stops all three. Re-enabling in the bedroom restarts its
+loop; returning to Intro or reaching FreePlay clears remaining cues. Cancelled
+teleports stop their transition cue. Event mode never starts story audio.
 
-Manual check after assigning the clip: enter Story mode, hear one sting with
-the Intro date, grab the spacecraft and hear the next sting with the bedroom
-arrival date, then finish the puzzle and press child launch to hear the return
-date sting. Check Event mode remains silent. Zach still tunes volume on the
-headset. Memory-transition sound and bedroom room-tone looping are later slices
-of TG-374; this date-card change does not complete the whole story.
+PlayMode coverage exercises both slow-fade trips, arrival date cues, loop
+continuity through ChildLaunch, disable/re-enable, cancellation, FreePlay cleanup,
+and Event-mode isolation. EditMode scene checks verify the three actual clip
+assignments and positive imported durations. Automated playback tests use test
+clips and do not establish audible quality of the production mix.
 
-Verified November 28, 2026 with Unity 6000.3.8f1: all 23 Story PlayMode tests
-passed. These use a generated test clip; listening checks with the selected
-production clip and headset volume tuning remain pending.
+Verified December 2, 2026 in Unity 6000.3.8f1: all 24 Story PlayMode tests
+and all 32 Story EditMode tests passed, including saved-scene clip checks.
+
+Manual acceptance: enter Bedroom in Story mode; hear the Intro sting, grab the
+spacecraft and hear the transition during the fade, then hear the arrival sting
+and room loop in the bedroom. Finish the puzzle: the loop should continue while
+waiting for child launch. Press child launch: hear the transition and confirm the
+room loop stops, followed by the return date sting at mission control. Finish the
+launch video and confirm story audio is silent in FreePlay. Repeat in Event mode
+to confirm no story cues. Production-clip listening and Zach's headset volume
+tuning remain required before closing the story.
 
 ## Scene setup
 
