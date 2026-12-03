@@ -12,7 +12,8 @@ using PsycheVR.Data;
 /// rotating child is sheared, and a HingeJoint fought both the hand holding the case and the desk
 /// collider: the case bent, sank into the desk, and its angle reading only reached "open" at the very
 /// end. For the swing the case is moved under an unscaled pivot at the hinge line, which keeps its
-/// shape, and its body stays kinematic throughout, so nothing can push it into the desk.
+/// shape, and its body stays kinematic and uninterpolated throughout, so nothing can push it into the desk
+/// or pull it back toward its last physics pose.
 /// </summary>
 public class ButtonCaseController : MonoBehaviour, ISessionInteractable
 {
@@ -119,6 +120,9 @@ public class ButtonCaseController : MonoBehaviour, ISessionInteractable
             return;
         _body.isKinematic = true;
         _body.useGravity = false;
+        // Interpolation writes the body's last physics pose back over the transform every frame, which
+        // undid about half of each swing step: the case stopped near 45 degrees while CurrentAngle read 90.
+        _body.interpolation = RigidbodyInterpolation.None;
     }
 
     /// <summary>

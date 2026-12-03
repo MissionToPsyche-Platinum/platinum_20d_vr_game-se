@@ -362,6 +362,7 @@ namespace PsycheVR.Story.PlayModeTests
             caseObject.transform.SetParent(owner.transform);
             var body = caseObject.AddComponent<Rigidbody>();
             body.useGravity = false;
+            body.interpolation = RigidbodyInterpolation.Interpolate;   // as on the real desk's case
             caseObject.AddComponent<BoxCollider>();
             var grab = (Behaviour)caseObject.AddComponent(Type.GetType(
                 "UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable, Unity.XR.Interaction.Toolkit", true));
@@ -384,6 +385,7 @@ namespace PsycheVR.Story.PlayModeTests
             Assert.That(grab.enabled, Is.True);
             Assert.That(body.isKinematic, Is.True, "The case only moves by its own swing, never by a push.");
             Assert.That(IsUnlocked(button), Is.False, "The button is not slappable through the closed case.");
+            Quaternion shut = caseObject.transform.rotation;
             Call(glassCase, "OpenOnInteract");
             Func<float> angle = () => (float)glassCase.GetType().GetProperty("CurrentAngle").GetValue(glassCase);
             float clear = (float)glassCase.GetType().GetProperty("ButtonClearAngle").GetValue(glassCase);
@@ -397,6 +399,10 @@ namespace PsycheVR.Story.PlayModeTests
                 yield return null;
             }
             Assert.That(angle(), Is.EqualTo(open), "The case finishes flat on its back.");
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            Assert.That(Quaternion.Angle(shut, caseObject.transform.rotation), Is.EqualTo(open).Within(1f),
+                "The case itself turns the full swing, not just its angle reading.");
             Assert.That(armedAt, Is.GreaterThanOrEqualTo(clear).And.LessThan(open),
                 "The button arms mid-swing, before the case is fully open.");
             Assert.That(grab.enabled, Is.False, "An open case cannot be picked up.");
