@@ -21,6 +21,18 @@ namespace PsycheVR.Story
         [SerializeField] private StoryText storyText;
         [SerializeField] private StoryDateCard dateCard;
         [SerializeField] private ObjectiveHighlight objectiveHighlight;
+        [Header("Story audio")]
+        [Tooltip("One-shot sting played with each date card. Richard assigns the clip.")]
+        [SerializeField] private AudioClip dateCardSting;
+        [SerializeField] private AudioClip memoryTransition;
+        [SerializeField] private AudioClip bedroomRoomTone;
+        [SerializeField, Range(0f, 1f)] private float dateCardVolume = 1f;
+        [SerializeField, Range(0f, 1f)] private float transitionVolume = 1f;
+        [SerializeField, Range(0f, 1f)] private float roomToneVolume = 1f;
+        private AudioSource dateCardAudio;
+        private AudioSource transitionAudio;
+        private AudioSource roomToneAudio;
+        [Header("Story references")]
         [Tooltip("Assign the model spacecraft when the story target is finalized.")]
         [SerializeField] private Transform introSpacecraft;
         [Tooltip("Rig teleporter used for the memory trip and the return to the desk.")]
@@ -99,6 +111,11 @@ namespace PsycheVR.Story
             CancelMemoryTrip();
             if (phase != StoryPhase.Build || !showingMemoryDate)
                 ClearMemoryDate();
+            if (phase == StoryPhase.Intro || phase == StoryPhase.FreePlay)
+            {
+                StopTransition();
+                if (dateCardAudio != null) dateCardAudio.Stop();
+            }
             Debug.Log($"[StoryDirector] Entering {phase}.", this);
             PresentPhase(phase);
             if (phase == StoryPhase.Build)
@@ -153,7 +170,7 @@ namespace PsycheVR.Story
                 if (introGrab != null)
                     introGrab.selectEntered.AddListener(OnIntroGrabbed);
                 if (dateCard != null && storyText != null)
-                    dateCard.Show(storyText.IntroDateText);
+                    ShowDateCard(storyText.IntroDateText);
                 if (objectiveHighlight != null)
                     objectiveHighlight.Show(introSpacecraft);
             }
@@ -171,9 +188,74 @@ namespace PsycheVR.Story
                 }
             }
 
+            UpdateRoomTone();
             UpdateLaunchButtons();
             if (phase == StoryPhase.RealLaunch && deskReturnComplete && !realLaunchPressed && dateCard != null)
-                dateCard.Show(storyText != null ? storyText.LaunchDateText : string.Empty);
+                ShowDateCard(storyText != null ? storyText.LaunchDateText : string.Empty);
+        }
+
+        /// <summary>Shows a date and plays its optional sting from the director.</summary>
+        private void ShowDateCard(string text, Transform placementAnchor = null)
+        {
+            if (dateCard == null || !isActiveAndEnabled || !GameModeManager.IsStory)
+                return;
+
+            dateCard.Show(text, placementAnchor);
+            if (dateCardSting == null)
+                return;
+
+            if (dateCardAudio == null)
+            {
+                dateCardAudio = GetComponent<AudioSource>();
+                if (dateCardAudio == null || dateCardAudio == transitionAudio || dateCardAudio == roomToneAudio)
+                    dateCardAudio = gameObject.AddComponent<AudioSource>();
+                dateCardAudio.playOnAwake = false;
+                dateCardAudio.loop = false;
+                dateCardAudio.spatialBlend = 0f;
+            }
+            dateCardAudio.PlayOneShot(dateCardSting, dateCardVolume);
+        }
+
+        /// <summary>Uses a separate source so stopping ambience never cuts off a story cue.</summary>
+        private AudioSource CreateStorySource(bool loop)
+        {
+            var source = gameObject.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.loop = loop;
+            source.spatialBlend = 0f;
+            return source;
+        }
+
+        private void PlayMemoryTransition()
+        {
+            if (memoryTransition == null) return;
+            if (transitionAudio == null) transitionAudio = CreateStorySource(false);
+            transitionAudio.Stop();
+            transitionAudio.PlayOneShot(memoryTransition, transitionVolume);
+        }
+
+        private void StopTransition()
+        {
+            if (transitionAudio != null) transitionAudio.Stop();
+        }
+
+        private void UpdateRoomTone()
+        {
+            // Memory is the trip itself. Start ambience on arrival in Build,
+            // and keep it through ChildLaunch while the player is still in the bedroom.
+            bool inBedroom = CurrentPhase == StoryPhase.Build || CurrentPhase == StoryPhase.ChildLaunch;
+            if (!GameModeManager.IsStory || !isActiveAndEnabled || !inBedroom || bedroomRoomTone == null)
+            {
+                if (roomToneAudio != null) roomToneAudio.Stop();
+                return;
+            }
+            if (roomToneAudio == null) roomToneAudio = CreateStorySource(true);
+            roomToneAudio.volume = roomToneVolume;
+            if (!roomToneAudio.isPlaying)
+            {
+                roomToneAudio.clip = bedroomRoomTone;
+                roomToneAudio.Play();
+            }
         }
 
         private void UpdateLaunchButtons()
@@ -205,6 +287,7 @@ namespace PsycheVR.Story
 
             returningToDesk = true;
             Advance();
+            PlayMemoryTransition();
             teleporter.TeleportTo(storyDeskReturn, returnFadeSeconds,
                 returnHoldSeconds, returnFadeSeconds, FinishDeskReturn, AbandonDeskReturn);
         }
@@ -215,6 +298,7 @@ namespace PsycheVR.Story
         {
             if (this == null) return;
             returningToDesk = false;
+            StopTransition();
             if (isActiveAndEnabled && GameModeManager.IsStory && CurrentPhase == StoryPhase.RealLaunch)
                 UpdateLaunchButtons();
         }
@@ -226,7 +310,7 @@ namespace PsycheVR.Story
             deskReturnComplete = true;
             if (!isActiveAndEnabled || !GameModeManager.IsStory || CurrentPhase != StoryPhase.RealLaunch)
                 return;
-            if (dateCard != null) dateCard.Show(storyText != null ? storyText.LaunchDateText : string.Empty);
+            ShowDateCard(storyText != null ? storyText.LaunchDateText : string.Empty);
             UpdateLaunchButtons();
         }
 
@@ -276,8 +360,9 @@ namespace PsycheVR.Story
             pendingMemoryTrip = null;
             if (!GameModeManager.IsStory || teleporter == null || bedroomArrival == null || !teleporter.isActiveAndEnabled)
                 yield break;
+            PlayMemoryTransition();
             memoryTrip = teleporter.TeleportTo(bedroomArrival, memoryFadeOutDuration,
-                memoryHoldDuration, memoryFadeInDuration, OnMemoryArrived);
+                memoryHoldDuration, memoryFadeInDuration, OnMemoryArrived, StopTransition);
         }
 
         private void OnMemoryArrived()
@@ -287,8 +372,7 @@ namespace PsycheVR.Story
                 return;
 
             showingMemoryDate = true;
-            if (dateCard != null)
-                dateCard.Show(storyText != null ? storyText.BuildDateText : string.Empty, memoryDateAnchor);
+            ShowDateCard(storyText != null ? storyText.BuildDateText : string.Empty, memoryDateAnchor);
             Advance(); // Memory is only the trip; keep its arrival card visible in Build.
             dateRoutine = StartCoroutine(HideMemoryDate());
         }
@@ -318,6 +402,9 @@ namespace PsycheVR.Story
 
         private void OnDisable()
         {
+            if (dateCardAudio != null) dateCardAudio.Stop();
+            StopTransition();
+            if (roomToneAudio != null) roomToneAudio.Stop();
             StopWatchingPuzzle();
             CancelMemoryTrip();
             ClearMemoryDate();

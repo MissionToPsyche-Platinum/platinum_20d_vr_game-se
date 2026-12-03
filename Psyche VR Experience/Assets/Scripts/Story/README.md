@@ -1,5 +1,51 @@
 # Story integration: Intro (US 218), Build (US 220), and Launch (US 230)
 
+## TG-374 / TG-375: story audio
+
+Bedroom's StoryDirector assigns the three clips already imported under
+`Assets/Audio/SFX`, using the roles recorded in `CREDITS.md`:
+
+- **Memory Transition:** `770064__vrymaa__nemorum_Clipped.wav`, played when each
+  story slow-fade teleport begins (bedroom trip and mission-control return).
+- **Date Card Sting:** `578802__nomiqbomi__synth-texture-3.mp3`, played with Intro,
+  bedroom-arrival, and mission-control-return date cards, including re-presentation
+  when the director is enabled again. Missing clips leave presentation silent.
+- **Bedroom Room Tone:** `766159__mernantau__bedroom-ambience.wav`, looping from
+  bedroom arrival into Build, continuing through ChildLaunch, and stopping when
+  the return begins. Memory is the inbound teleport, so ambience waits for its
+  arrival callback instead of starting while the player is still at mission control.
+  Debug entry into Build/ChildLaunch also starts ambience.
+
+All sources live on the director and use 2D playback. Separate sources keep the
+room loop independent from one-shot cues. **Date Card Volume**, **Transition
+Volume**, and **Room Tone Volume** are serialized 0–1 controls for Zach's headset
+mix; their initial value is 1 and does not establish final loudness approval.
+An existing director AudioSource can supply date-cue mixer routing/volume; reserve
+it for story cues and disable Play On Awake. Other sources are created as needed.
+Disabling the director stops all three. Re-enabling in the bedroom restarts its
+loop; returning to Intro or reaching FreePlay clears remaining cues. Cancelled
+teleports stop their transition cue. Event mode never starts story audio.
+
+PlayMode coverage exercises both slow-fade trips, arrival date cues, loop
+continuity through ChildLaunch, disable/re-enable, cancellation, FreePlay cleanup,
+and Event-mode isolation. EditMode scene checks verify the three actual clip
+assignments and positive imported durations. Automated playback tests use test
+clips and do not establish audible quality of the production mix.
+
+Verified December 2, 2026 in Unity 6000.3.8f1: all 24 Story PlayMode tests
+and all 32 Story EditMode tests passed, including saved-scene clip checks.
+
+Manual acceptance: enter Bedroom in Story mode; hear the Intro sting, grab the
+spacecraft and hear the transition during the fade, then hear the arrival sting
+and room loop in the bedroom. Finish the puzzle: the loop should continue while
+waiting for child launch. Press child launch: hear the transition and confirm the
+room loop stops, followed by the return date sting at mission control. Finish the
+launch video and confirm story audio is silent in FreePlay. Repeat in Event mode
+to confirm no story cues. Production-clip listening and Zach's headset volume
+tuning remain required before closing the story.
+
+## Scene setup
+
 Bedroom contains StoryDirector at the scene root and a Story-only group "Story"
 (ModeGate Story) holding StoryDeskStart, the StoryDateCard prefab and the
 ObjectiveHighlight prefab (Assets/Prefabs/Story). The director's Date Card and

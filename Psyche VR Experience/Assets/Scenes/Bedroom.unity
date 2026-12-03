@@ -8173,6 +8173,12 @@ MonoBehaviour:
   storyText: {fileID: 11400000, guid: 4d4626f53c1c47a1a8480c043748a089, type: 2}
   dateCard: {fileID: 8123667}
   objectiveHighlight: {fileID: 590418984}
+  dateCardSting: {fileID: 8300000, guid: 1c73c52d2c8a0497380f7d6a22851e05, type: 3}
+  memoryTransition: {fileID: 8300000, guid: 49e4d492c0ad64076914ef1a2b017ef5, type: 3}
+  bedroomRoomTone: {fileID: 8300000, guid: 426414ed6e63a44a098ec7cfdfb54bbf, type: 3}
+  dateCardVolume: 1
+  transitionVolume: 1
+  roomToneVolume: 1
   introSpacecraft: {fileID: 398897289}
   teleporter: {fileID: 1544966813}
   bedroomArrival: {fileID: 1903610002}
