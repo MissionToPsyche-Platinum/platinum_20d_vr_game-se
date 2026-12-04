@@ -187,6 +187,12 @@ namespace PsycheVR.Kiosk
             switch (CurrentPhase)
             {
                 case Phase.Armed:
+                    // The visitor cannot start while the "Kiosk mode activated" notice is on screen.
+                    if (KioskArming.NoticeShowing)
+                    {
+                        _armReady = false;
+                        break;
+                    }
                     // Arm only after a frame with nothing held, so a helper still holding
                     // the reset combo through the reload cannot start the clock.
                     if (!_armReady)
@@ -370,7 +376,10 @@ namespace PsycheVR.Kiosk
             BeginFreePlay();
         }
 
-        /// <summary>The video is over: free play, with the hand-over message only when it is switched on.</summary>
+        /// <summary>
+        /// The video is over: free play, with the hand-over message only when it is switched on, or in the
+        /// Event kiosk release build once staff have armed kiosk mode (<see cref="KioskArming"/>).
+        /// </summary>
         private void BeginFreePlay()
         {
             if (_freePlayStarted)
@@ -379,7 +388,7 @@ namespace PsycheVR.Kiosk
             _freePlayStarted = true;
             CurrentPhase = Phase.FreePlay;
             Debug.Log($"{LogPrefix} Free play.", this);
-            if (!showHandoverMessage)
+            if (!KioskArming.ShowsHandover(showHandoverMessage, GameModeManager.KioskArmingBuild, KioskArming.IsArmed))
                 return;
 
             Transform camera = cameraTransform != null ? cameraTransform : Camera.main != null ? Camera.main.transform : null;

@@ -63,7 +63,9 @@ Uploads (when the build has upload settings) happen at app start, every 3 minute
 when the headset is taken off or the Quest menu opens, when it is put back on, when an
 Event visitor finishes or runs out of time, and after every restart or mode change. A
 quit from the Quest menu pauses the app first, so the pause upload covers it; anything
-that still misses goes up at the next launch. Only new or grown files are sent.
+that still misses goes up at the next launch. Only new or grown files are sent. The Event
+kiosk release build (Tools > Build APK > Release (Event kiosk)) has no upload settings and
+never uploads: its logs stay on the headset.
 
 The Sheet gets a row for every upload, and a session is uploaded again whenever its
 file has grown, so use the latest row per `sessionId` (the Drive file is always the

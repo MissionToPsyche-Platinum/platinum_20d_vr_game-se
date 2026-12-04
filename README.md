@@ -6,16 +6,22 @@ A virtual reality experience about NASA's Psyche mission for the Meta Quest 3, m
 
 Built by capstone team Platinum 20d (Arizona State University, Software Engineering) with the Psyche Student Collaborations program. Learn about the real mission at [science.nasa.gov/mission/psyche](https://science.nasa.gov/mission/psyche/).
 
-| | |
-| --- | --- |
-| Engine | Unity 6000.3.8f1 (Universal Render Pipeline) |
-| VR | OpenXR 1.16.1, XR Interaction Toolkit 3.3.1 |
-| Headset | Meta Quest 3 (standalone Android APK) |
+|                         |                                                  |
+| ----------------------- | ------------------------------------------------ |
+| Engine                  | Unity 6000.3.8f1 (Universal Render Pipeline)     |
+| VR                      | OpenXR 1.16.1, XR Interaction Toolkit 3.3.1      |
+| Headset                 | Meta Quest 3 (standalone Android APK)            |
 | App name on the headset | T-Minus Psyche (`com.missiontopsyche.psyche20d`) |
 
 ## How it plays
 
-The game is one scene, `Assets/Scenes/Bedroom.unity`, and starts in the mission control event room. The visitor squeezes both triggers to start, has 2.5 minutes to assemble the spacecraft, and then the real launch video plays; the room stays open for free play afterwards. Staff reset the room for the next visitor with a six-button hold on the controllers: left grip, trigger and Y with right grip, trigger and thumbstick click, held for 4 seconds.
+The game starts in the mission control event room. The visitor squeezes both triggers to start, has 2.5 minutes to assemble the spacecraft, and then the real launch video plays; the room stays open for free play afterwards. Staff reset the room for the next visitor with a six-button hold on the controllers: left grip, trigger and Y with right grip, trigger and thumbstick click, held for 4 seconds.
+
+Each time the app starts it plays like a personal headset: the launch video is followed by free play with no message. The first reset hold after the app starts arms kiosk mode: "Kiosk mode activated" shows once, and from then on every session ends with a card asking the visitor to hand the headset back. It stays armed until the app is closed, so staff arm it again each time they start the app.
+
+## Download
+
+The ready-to-install APK is on this repository's **Releases** page, together with the event team sheet, the visitor guide, the visitor questionnaire and a `release.txt` with install steps. No Unity install is needed to run it on a headset.
 
 ## Getting started
 
@@ -40,9 +46,10 @@ Pressing Play in the editor starts the mode saved in `Assets/Resources/GameModeC
 
 Use the **Tools > Build APK** menu in the editor. Do not use File > Build Settings > Build and Run: it skips the build stamp and the mode setting.
 
-| Menu item | Output |
-| --- | --- |
-| Tools > Build APK > Event | `Builds/Android/PsycheVR-Event.apk`, with session log uploads when the machine has upload settings |
+| Menu item                                 | Output                                                                                                                                     |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tools > Build APK > Release (Event kiosk) | `Builds/Android/PsycheVR-EventKiosk.apk`, the build on the Releases page: no session log uploads, kiosk mode armed by the staff reset hold |
+| Tools > Build APK > Event                 | `Builds/Android/PsycheVR-Event.apk`, with session log uploads when the machine has upload settings                                         |
 
 The menu is `GameModeBuilder` in `Assets/Scripts/Modes/Editor/GameModeBuilder.cs`. Each build:
 
@@ -56,11 +63,13 @@ The `Builds/` folder sits at the repository root and is ignored by Git. [docs/BU
 ## Installing on a headset
 
 1. Turn on Developer Mode for the headset in the Meta Horizon phone app.
-2. Connect the headset by USB-C and accept the debugging prompt inside the headset. `adb devices` should list it.
-3. Install:
 
+2. Connect the headset by USB-C and accept the debugging prompt inside the headset. `adb devices` should list it.
+
+3. Install:
+   
    ```
-   adb install -r Builds/Android/PsycheVR-Event.apk
+   adb install -r Builds/Android/PsycheVR-EventKiosk.apk
    ```
 
 4. In the headset, open Library > Unknown Sources and start **T-Minus Psyche**.
@@ -96,48 +105,27 @@ platinum_20d_vr_game-se/
 └── SETUP_CHECKLIST.md           new team member checklist
 ```
 
-## Tests
-
-Unity tests live in `Psyche VR Experience/Assets/Tests`. Run them in the editor from **Window > General > Test Runner**.
-
-| Folder | Mode | What it covers |
-| --- | --- | --- |
-| `Tests/EditMode` | EditMode | ops console logic (ping route and timeline, power model, orbit projection, DSN geometry, monitor snapshots) |
-| `Tests/EditMode/Controls` | EditMode | controller bindings (grip and trigger both grab) and that the room's objects can be grabbed |
-| `Tests/PlayMode/Modes` | PlayMode | the Event session in the scene: free play after the video, the staff reset and kiosk arming |
-| `Tests/SessionUpload/Editor` | EditMode | session log upload storage |
-
-The Python tools carry their own tests, run from the repository root:
-
-```
-python3 -m unittest discover -s tools/session-log-report
-python3 -m unittest discover -s tools/ovr-metrics-report
-```
-
-The Software Quality Plan's ten tests (performance, endurance, misuse, comfort, controls, heuristics, content, defects, licenses and field logs) are run on the headset by the team. [docs/QUALITY_RESULTS.md](docs/QUALITY_RESULTS.md) is the results template; the results from the final build are in the team's Software Quality Report.
-
 ## Tools
 
-| Folder | What it does |
-| --- | --- |
+| Folder                     | What it does                                                                                                                                                                            |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tools/session-log-report` | Reads the session logs the game uploads and prints the field metrics: Event Completion Rate, Field Abnormal Exit Rate, worst scene load and frame rate. Writes one CSV row per session. |
-| `tools/ovr-metrics-report` | Reads an OVR Metrics Tool CSV capture and prints frame overruns, first and last ten-minute frame rate, and peak battery temperature. |
-| `tools/session-log-upload` | The Google Apps Script web app that receives session logs into Drive and a Sheet (`Code.gs`), plus `verify_upload.py` to check a deployment. |
+| `tools/ovr-metrics-report` | Reads an OVR Metrics Tool CSV capture and prints frame overruns, first and last ten-minute frame rate, and peak battery temperature.                                                    |
+| `tools/session-log-upload` | The Google Apps Script web app that receives session logs into Drive and a Sheet (`Code.gs`), plus `verify_upload.py` to check a deployment.                                            |
 
 Each tool folder has its own README or test file with usage. All Python tools use the standard library only.
 
 ## Documentation
 
-| File | Topic |
-| --- | --- |
-| [docs/BUILDING.md](docs/BUILDING.md) | building the APKs and the command-line build |
-| [docs/SESSION_DATA_LOGGER.md](docs/SESSION_DATA_LOGGER.md) | what the session logger records and how uploads work |
-| [docs/FRAME_RATE.md](docs/FRAME_RATE.md) | Event mode frame-rate findings on the Quest 3 |
-| [docs/event/](docs/event/) | documents for the event team: team sheet, visitor guide and visitor questionnaire |
-| [docs/XR-DEVICE-SIMULATOR.md](docs/XR-DEVICE-SIMULATOR.md) | playing in the editor without a headset |
-| [docs/QUALITY_RESULTS.md](docs/QUALITY_RESULTS.md) | Software Quality Plan results template |
-| [docs/ASSET_AUDIT.csv](docs/ASSET_AUDIT.csv) | per-file asset license audit |
-| [docs/ASSETS.md](docs/ASSETS.md), [docs/SOUND_EFFECTS_RESEARCH.md](docs/SOUND_EFFECTS_RESEARCH.md) | early asset and sound research |
+| File                                                       | Topic                                                                             |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| [docs/BUILDING.md](docs/BUILDING.md)                       | building the APKs and the command-line build                                      |
+| [docs/SESSION_DATA_LOGGER.md](docs/SESSION_DATA_LOGGER.md) | what the session logger records and how uploads work                              |
+| [docs/FRAME_RATE.md](docs/FRAME_RATE.md)                   | Event mode frame-rate findings on the Quest 3                                     |
+| [docs/event/](docs/event/)                                 | documents for the event team: team sheet, visitor guide and visitor questionnaire |
+| [docs/XR-DEVICE-SIMULATOR.md](docs/XR-DEVICE-SIMULATOR.md) | playing in the editor without a headset                                           |
+| [docs/QUALITY_RESULTS.md](docs/QUALITY_RESULTS.md)         | Software Quality Plan results template                                            |
+| [docs/ASSET_AUDIT.csv](docs/ASSET_AUDIT.csv)               | per-file asset license audit                                                      |
 
 ## Contributing
 
@@ -151,11 +139,11 @@ Mission credit order: NASA, ASU, JPL-Caltech, Psyche Project. NASA and Psyche mi
 
 ## Team
 
-| Name | Role |
-| --- | --- |
-| Zachariah Hintze | Scrum Master |
-| Richard Jaworski | Git Master / Project Lead |
-| Ethan Tomasi | Testing Lead |
+| Name             | Role                               |
+| ---------------- | ---------------------------------- |
+| Zachariah Hintze | Git Master / Project Lead          |
+| Richard Jaworski | Scrum Master / Front-End Developer |
+| Ethan Tomasi     | Back-End Developer                 |
 
 ## Acknowledgments
 

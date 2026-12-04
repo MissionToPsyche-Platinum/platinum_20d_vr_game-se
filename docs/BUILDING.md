@@ -15,6 +15,14 @@ ignored by git.
 
 Tools > Build APK > **Event**, **Story**, or **Both**.
 
+Tools > Build APK > **Release (Event kiosk)** builds `Builds/Android/PsycheVR-EventKiosk.apk`,
+the Event build published for the Psyche team under the repository's GitHub Releases: Event
+only, version 1.2.0 with a version code of at least 82, no session log uploads (the upload
+settings are left out of the APK), and the hand-over message held back until staff do the
+reset hold once after the app starts, which arms kiosk mode until the app is closed. It also
+writes those two switches into `GameModeConfig.asset` and the version into the player
+settings for the length of the build, and puts them back afterwards.
+
 Each build writes the flavor's mode into `Assets/Resources/GameModeConfig.asset`, builds
 `Assets/Scenes/Bedroom.unity` as the only scene, and then puts the asset back the way it
 was. After a build, `git status` should not show `GameModeConfig.asset` as modified. If it
@@ -36,7 +44,8 @@ Close the editor first. Replace the editor path with your install location.
   -logFile build.log
 ```
 
-Use `BuildEvent` or `BuildStory` instead of `BuildBoth` for one flavor. The process exits
+Use `BuildEvent` or `BuildStory` instead of `BuildBoth` for one flavor, or
+`BuildKioskRelease` for the Event kiosk release. The process exits
 non-zero when a build fails; the reason is in `build.log`.
 
 ## Install on a headset

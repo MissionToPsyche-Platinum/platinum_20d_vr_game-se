@@ -40,6 +40,9 @@ namespace PsycheVR.Modes
         /// <summary>True when the build opens on the Story / Event select screen.</summary>
         public static bool HasSelectScreen => StartMode == GameMode.Select;
 
+        /// <summary>True in the Event kiosk release build, read once from <see cref="GameModeConfig"/>.</summary>
+        public static bool KioskArmingBuild { get; private set; }
+
         /// <summary>
         /// Where a staff reset of Event mode goes: back to the select screen in a build that has one,
         /// otherwise straight back into Event.
@@ -69,7 +72,9 @@ namespace PsycheVR.Modes
 
             StartMode = ReadDefaultMode();
             ActiveMode = StartMode;
-            Debug.Log($"{LogPrefix} Booting in {ActiveMode} mode.");
+            var config = GameModeConfig.Load();
+            KioskArmingBuild = config != null && config.KioskArming;
+            Debug.Log($"{LogPrefix} Booting in {ActiveMode} mode{(KioskArmingBuild ? " (kiosk arming build)" : "")}.");
         }
 
         /// <summary>
@@ -96,7 +101,7 @@ namespace PsycheVR.Modes
 
         private static GameMode ReadDefaultMode()
         {
-            var config = Resources.Load<GameModeConfig>(GameModeConfig.AssetName);
+            var config = GameModeConfig.Load();
             if (config != null)
                 return config.DefaultMode;
 

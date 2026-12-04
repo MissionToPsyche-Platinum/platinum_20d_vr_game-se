@@ -15,15 +15,18 @@ namespace PsycheVR.Modes.Editor
         public const string BuildInfoPath = "Assets/Resources/SessionBuildInfo.json";
 
         /// <summary>Called once per APK; failed builds can consume a version code.</summary>
-        public static void Prepare(GameMode mode)
+        /// <param name="mode">Start mode; names the flavor in the stamp unless <paramref name="flavorName"/> is given.</param>
+        /// <param name="flavorName">Flavor name for the stamp, or null for the mode's name.</param>
+        /// <param name="minimumVersionCode">Lowest version code this build may carry, so it installs over earlier builds whatever the local setting.</param>
+        public static void Prepare(GameMode mode, string flavorName = null, int minimumVersionCode = 0)
         {
             string hash = ReadGitHash();
-            int next = NextVersionCode(PlayerSettings.Android.bundleVersionCode);
+            int next = Math.Max(NextVersionCode(PlayerSettings.Android.bundleVersionCode), minimumVersionCode);
             var info = new SessionBuildInfo
             {
                 gitShortHash = hash,
                 buildTimeUtc = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture),
-                flavor = mode.ToString().ToLowerInvariant(), versionCode = next
+                flavor = flavorName ?? mode.ToString().ToLowerInvariant(), versionCode = next
             };
             Directory.CreateDirectory("Assets/Resources");
             File.WriteAllText(BuildInfoPath, JsonUtility.ToJson(info, true));
