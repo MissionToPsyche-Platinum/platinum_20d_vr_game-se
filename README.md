@@ -1,190 +1,164 @@
 # Psyche Mission: VR Experience
 
-> This work was created in partial fulfillment of Arizona State University Capstone Course "SER 401". The work is a result of the Psyche Student Collaborations component of NASA's Psyche Mission (https://psyche.ssl.berkeley.edu). "Psyche: A Journey to a Metal World" [Contract number NNM16AA09C] is part of the NASA Discovery Program mission to solar system targets. Trade names and trademarks of ASU and NASA are used in this work for identification only. Their usage does not constitute an official endorsement, either expressed or implied, by Arizona State University or National Aeronautics and Space Administration. The content is solely the responsibility of the authors and does not necessarily represent the official views of ASU or NASA.
+> This work was created in partial fulfillment of Arizona State University Capstone Course "SER 401/402". The work is a result of the Psyche Student Collaborations component of NASA's Psyche Mission (https://psyche.ssl.berkeley.edu). "Psyche: A Journey to a Metal World" [Contract number NNM16AA09C] is part of the NASA Discovery Program mission to solar system targets. Trade names and trademarks of ASU and NASA are used in this work for identification only. Their usage does not constitute an official endorsement, either expressed or implied, by Arizona State University or National Aeronautics and Space Administration. The content is solely the responsibility of the authors and does not necessarily represent the official views of ASU or NASA.
 
-**A virtual reality educational game for NASA's Psyche Mission**
+A virtual reality experience about NASA's Psyche mission for the Meta Quest 3, made for outreach booths. The visitor steps into a small mission control room and, using only their hands, builds a model of the Psyche spacecraft, explores the mission control computer and flips through picture books about the mission, before the real launch video plays.
 
+Built by capstone team Platinum 20d (Arizona State University, Software Engineering) with the Psyche Student Collaborations program. Learn about the real mission at [science.nasa.gov/mission/psyche](https://science.nasa.gov/mission/psyche/).
 
+| | |
+| --- | --- |
+| Engine | Unity 6000.3.8f1 (Universal Render Pipeline) |
+| VR | OpenXR 1.16.1, XR Interaction Toolkit 3.3.1 |
+| Headset | Meta Quest 3 (standalone Android APK) |
+| App name on the headset | T-Minus Psyche (`com.missiontopsyche.psyche20d`) |
 
+## How it plays
 
-## About
+The game is one scene, `Assets/Scenes/Bedroom.unity`, and starts in the mission control event room. The visitor squeezes both triggers to start, has 2.5 minutes to assemble the spacecraft, and then the real launch video plays; the room stays open for free play afterwards. Staff reset the room for the next visitor with a six-button hold on the controllers: left grip, trigger and Y with right grip, trigger and thumbstick click, held for 4 seconds.
 
-Psyche Mission: VR Experience is a standalone virtual reality educational game that immerses players in NASA's first mission to explore a metal-rich asteroid. Players step into the role of a young space enthusiast who discovers the Psyche mission, visits a Mission Control room, and helps assemble and launch the spacecraft. The game features an Event Mode designed for short, outreach demos (3-5 minutes) and a Normal Mode for free exploration at your own pace.
+## Getting started
 
-Learn more about the real mission: [NASA Psyche Mission](https://science.nasa.gov/mission/psyche/)
+You need:
 
-## Features
+- Unity **6000.3.8f1** exactly, installed through Unity Hub with the Android Build Support module (SDK, NDK and OpenJDK). Another editor version rewrites asset files.
+- Git and Git LFS (`git lfs install` once per machine).
+- A Meta Quest 3 with Developer Mode on, and `adb` (it comes with Unity's Android SDK).
 
-- **Event Mode** -- 3-5 minute guided experience ideal for outreach events and museum demos
-- **Normal Mode** -- Free exploration with no time constraints
-- **Interactive Mission Control props** -- Telescope, computer terminal, display boards, and more
-- **Spacecraft assembly puzzle** -- Hands-on puzzle to build the Psyche orbiter from components
-- **Real NASA launch footage integration** -- Authentic mission video content
+Then:
 
-## Getting Started
+1. `git clone https://github.com/MissionToPsyche-Platinum/platinum_20d_vr_game-se.git`
+2. `git lfs pull` inside the clone.
+3. In Unity Hub choose **Add** and pick the `Psyche VR Experience` folder inside the clone. The first import takes several minutes.
+4. Open `Assets/Scenes/Bedroom.unity`.
 
-### Prerequisites
+[SETUP_CHECKLIST.md](SETUP_CHECKLIST.md) has the full checklist for a new team member.
 
-- **Unity 6.3 LTS** (6000.3.x) -- download from [Unity Hub](https://unity.com/download)
-- **Git LFS** installed (`git lfs install`)
-- **Meta Quest 2 or Quest 3** with Developer Mode enabled
-- **Android Build Support** module for Unity (install via Unity Hub)
-- **USB-C cable** for ADB deployment
+Pressing Play in the editor starts the mode saved in `Assets/Resources/GameModeConfig.asset`. [docs/XR-DEVICE-SIMULATOR.md](docs/XR-DEVICE-SIMULATOR.md) covers playing in the editor without a headset.
 
-### Setup Instructions
+## Building the APK
 
-1. Clone the repo:
-   
-   ```bash
-   git clone https://github.com/MissionToPsyche-Platinum/platinum_20d_vr_game-se.git
+Use the **Tools > Build APK** menu in the editor. Do not use File > Build Settings > Build and Run: it skips the build stamp and the mode setting.
+
+| Menu item | Output |
+| --- | --- |
+| Tools > Build APK > Event | `Builds/Android/PsycheVR-Event.apk`, with session log uploads when the machine has upload settings |
+
+The menu is `GameModeBuilder` in `Assets/Scripts/Modes/Editor/GameModeBuilder.cs`. Each build:
+
+- writes the mode into `Assets/Resources/GameModeConfig.asset`, builds `Bedroom.unity` as the only scene, and puts the asset back afterwards, so `git status` stays clean;
+- stamps the APK with the Git short hash, the UTC build time, the mode and a raised Android version code (the stamp shows up in every session log);
+- leaves the editor-only XR Device Simulator out of the APK;
+- runs the release checks first (also available as **Tools > Release > Check Build**).
+
+The `Builds/` folder sits at the repository root and is ignored by Git. [docs/BUILDING.md](docs/BUILDING.md) has the command-line build and the fix for an interrupted build.
+
+## Installing on a headset
+
+1. Turn on Developer Mode for the headset in the Meta Horizon phone app.
+2. Connect the headset by USB-C and accept the debugging prompt inside the headset. `adb devices` should list it.
+3. Install:
+
    ```
-2. Ensure Git LFS pulls assets:
-   
-   ```bash
-   git lfs pull
-   ```
-3. Open Unity Hub, click **Add** and navigate to the cloned project folder.
-4. Unity will import assets and regenerate the Library folder (this takes a while on first open).
-5. Verify **XR Interaction Toolkit** and **OpenXR** packages are installed via Window > Package Manager.
-6. Switch build target to Android: File > Build Settings > Android > Switch Platform.
-
-### Building and Deploying to Quest
-
-1. Open File > Build Settings and ensure Android is the active platform.
-2. Connect your Quest headset via USB-C and authorize the computer when prompted on the headset.
-3. Click **Build and Run** to build the APK and deploy directly to your Quest.
-4. Alternatively, build the APK and install manually via ADB:
-   
-   ```bash
-   adb install build.apk
+   adb install -r Builds/Android/PsycheVR-Event.apk
    ```
 
-For stamped release APKs, use **Tools > Build APK > Event / Story / Both**. Each
-APK embeds its Git short hash, UTC build time, flavor, and incremented Android
-version code in `Assets/Resources/SessionBuildInfo.json`. The generated asset is
-ignored by Git; `session_start` (and subsequent log records) includes `buildStamp`.
-Editor sessions use `editor-unbuilt`. Builds require Git and a valid checkout;
-failed builds may consume a version code. Retain the increased Android version
-code in `ProjectSettings/ProjectSettings.asset` when sharing build state.
+4. In the headset, open Library > Unknown Sources and start **T-Minus Psyche**.
 
-Run **Tools > Session Logs > Check Build Stamps** in Edit mode to verify both
-flavors' generated Resources assets, successive version codes, and JSONL stamps.
-The check restores the previous asset and version code. For final device
-verification, build two APKs using the menu, confirm that their Android version
-codes increase, and compare each APK's first session log stamp with its build
-output. Direct **Build and Run** does not generate a fresh stamp.
+Every build shares one package id, so installing one replaces the other. Set a room-scale boundary of about 2 x 2 m before playing.
 
-To enable session uploads (TG-285), create the ignored local file
-`Psyche VR Experience/UserSettings/SessionUpload.local.json` with `endpointUrl`
-(the HTTPS TG-280 endpoint) and `token`. **Tools > Build APK** copies it into an
-ignored Resources asset. **Tools > Session Logs > Refresh Local Upload Configuration**
-refreshes it for Editor testing. Missing or invalid configuration removes any stale
-asset and disables uploads with a warning; local logging continues.
-
-`SessionLogUploader.UploadPending()` starts one asynchronous upload pass and returns
-false when disabled or already uploading. Startup automatically attempts one pass.
-The admin menu can read `IsEnabled`, `IsUploading`, `PendingCount` (-1 if the log
-directory cannot be read), and `LastResult`. TG-269 supplies the menu button.
-Successful HTTP responses must contain the TG-280 acknowledgment `{"ok":true}`;
-rejections and network failures remain pending for the next pass or app launch.
-A `.sent` sidecar stores the acknowledged content hash, so newly appended events
-become pending again. Original logs remain on the headset. Uploads use `SessionDeviceName.Current`, defaulting to Unity's device name.
-The TG-269 menu can call `SessionDeviceName.Set(name)` to save an operator-assigned
-name on this headset. Names are trimmed and limited to 256 characters; longer
-values throw `ArgumentException` without changing the saved name. Null or blank
-resets to the Unity default. `PlayerPrefs.Save()` persists each change across app
-restarts. Each `session_start` captures the name at session creation; uploads use
-the current name without rewriting historical logs. Run **Tools > Session Logs >
-Check Device Name** to verify naming and serialization while preserving your setting.
-
-Run **Tools > Session Logs > Check Upload Storage** for offline checks of payloads,
-acknowledgments, receipts, and configuration validation.
-
-Event-mode session logs record `kiosk_first_input` when the visitor starts the
-clock, then either `kiosk_puzzle_completed` or `kiosk_clock_expired`, whichever
-ends the timed portion first. The `details` field contains `elapsedSeconds=N`,
-measured by the kiosk clock since first input (excluding armed time and pauses).
-The top-level `elapsedSeconds` remains time since the log file opened. Completion
-before first input records zero kiosk seconds. Repeated callbacks and completion
-after timeout do not add another outcome; Story mode emits none of these events.
-Run **Tools > Session Logs > Check Kiosk Outcomes** for the transition/logging checks.
-
-For detailed Quest deployment guidance, see the [Unity Meta Quest documentation](https://docs.unity3d.com/Manual/xr-meta-quest.html).
-
-## Project Structure
+## Project layout
 
 ```
-Assets/
-├── Art/
-│   ├── Animations/
-│   ├── Materials/
-│   ├── Models/
-│   │   ├── Characters/
-│   │   ├── Environment/
-│   │   │   ├── MissionControl/
-│   │   │   └── Bedroom/
-│   │   └── Props/
-│   │       ├── Telescope/
-│   │       ├── Computer/
-│   │       ├── DisplayBoard/
-│   │       ├── InstructionManual/
-│   │       └── SpacecraftPieces/
-│   ├── Textures/
-│   ├── Shaders/
-│   └── UI/
-│       ├── Fonts/
-│       ├── Icons/
-│       └── Sprites/
-├── Audio/
-│   ├── Music/
-│   ├── SFX/
-│   └── Voiceover/
-├── Prefabs/
-│   ├── Environment/
-│   ├── Props/
-│   ├── UI/
-│   └── VR/
-├── Scenes/
-├── Scripts/
-│   ├── Core/
-│   │   ├── GameManager/
-│   │   └── StateMachine/
-│   ├── Gameplay/
-│   │   ├── PuzzleEngine/
-│   │   └── InteractionHandler/
-│   ├── UI/
-│   ├── VR/
-│   ├── Audio/
-│   ├── Data/
-│   └── Utils/
-├── ScriptableObjects/
-│   ├── GameData/
-│   └── MissionContent/
-├── ThirdParty/
-├── Video/
-├── Resources/
-└── Settings/
-    ├── URP/
-    └── XR/
+platinum_20d_vr_game-se/
+├── Psyche VR Experience/        the Unity project
+│   ├── Assets/
+│   │   ├── Scenes/              Bedroom.unity (the game), Bedroom_Sandbox, Test_Snapzone
+│   │   ├── Scripts/
+│   │   │   ├── Modes/           GameModeManager and the build menu (Editor/)
+│   │   │   ├── Kiosk/           Event mode session clock, messages and staff reset
+│   │   │   ├── Gameplay/        grab system, books, desk toys, ops console, puzzle, launch video
+│   │   │   ├── Data/            session logger and uploader
+│   │   │   ├── Audio/  UI/  VR/ sounds, menus and boards, hands and teleport
+│   │   │   └── Testing/         stress-test helpers
+│   │   ├── Prefabs/             Environment, Kiosk, Props, VR
+│   │   ├── Art/  Audio/  Video/ models, textures, book pages, sounds, launch footage
+│   │   ├── Resources/           GameModeConfig and other assets loaded at run time
+│   │   ├── Editor/              book and puzzle authoring tools
+│   │   ├── Tests/               EditMode, PlayMode and SessionUpload tests
+│   │   └── ThirdParty/          third-party asset packs (see CREDITS.md)
+│   ├── Packages/                manifest and the embedded XR Interaction Toolkit
+│   └── ProjectSettings/
+├── docs/                        guides (list below)
+├── tools/                       Python and Apps Script tools (below)
+├── CONTRIBUTING.md              branches, commits and pull requests
+├── CREDITS.md                   third-party asset credits
+└── SETUP_CHECKLIST.md           new team member checklist
 ```
 
-## Workflow
+## Tests
 
-All work is tracked in Taiga. See [CONTRIBUTING.md](CONTRIBUTING.md) for our branching strategy, commit conventions, and pull request process.
+Unity tests live in `Psyche VR Experience/Assets/Tests`. Run them in the editor from **Window > General > Test Runner**.
+
+| Folder | Mode | What it covers |
+| --- | --- | --- |
+| `Tests/EditMode` | EditMode | ops console logic (ping route and timeline, power model, orbit projection, DSN geometry, monitor snapshots) |
+| `Tests/EditMode/Controls` | EditMode | controller bindings (grip and trigger both grab) and that the room's objects can be grabbed |
+| `Tests/PlayMode/Modes` | PlayMode | the Event session in the scene: free play after the video, the staff reset and kiosk arming |
+| `Tests/SessionUpload/Editor` | EditMode | session log upload storage |
+
+The Python tools carry their own tests, run from the repository root:
+
+```
+python3 -m unittest discover -s tools/session-log-report
+python3 -m unittest discover -s tools/ovr-metrics-report
+```
+
+The Software Quality Plan's ten tests (performance, endurance, misuse, comfort, controls, heuristics, content, defects, licenses and field logs) are run on the headset by the team. [docs/QUALITY_RESULTS.md](docs/QUALITY_RESULTS.md) is the results template; the results from the final build are in the team's Software Quality Report.
+
+## Tools
+
+| Folder | What it does |
+| --- | --- |
+| `tools/session-log-report` | Reads the session logs the game uploads and prints the field metrics: Event Completion Rate, Field Abnormal Exit Rate, worst scene load and frame rate. Writes one CSV row per session. |
+| `tools/ovr-metrics-report` | Reads an OVR Metrics Tool CSV capture and prints frame overruns, first and last ten-minute frame rate, and peak battery temperature. |
+| `tools/session-log-upload` | The Google Apps Script web app that receives session logs into Drive and a Sheet (`Code.gs`), plus `verify_upload.py` to check a deployment. |
+
+Each tool folder has its own README or test file with usage. All Python tools use the standard library only.
+
+## Documentation
+
+| File | Topic |
+| --- | --- |
+| [docs/BUILDING.md](docs/BUILDING.md) | building the APKs and the command-line build |
+| [docs/SESSION_DATA_LOGGER.md](docs/SESSION_DATA_LOGGER.md) | what the session logger records and how uploads work |
+| [docs/FRAME_RATE.md](docs/FRAME_RATE.md) | Event mode frame-rate findings on the Quest 3 |
+| [docs/event/](docs/event/) | documents for the event team: team sheet, visitor guide and visitor questionnaire |
+| [docs/XR-DEVICE-SIMULATOR.md](docs/XR-DEVICE-SIMULATOR.md) | playing in the editor without a headset |
+| [docs/QUALITY_RESULTS.md](docs/QUALITY_RESULTS.md) | Software Quality Plan results template |
+| [docs/ASSET_AUDIT.csv](docs/ASSET_AUDIT.csv) | per-file asset license audit |
+| [docs/ASSETS.md](docs/ASSETS.md), [docs/SOUND_EFFECTS_RESEARCH.md](docs/SOUND_EFFECTS_RESEARCH.md) | early asset and sound research |
+
+## Contributing
+
+All work is tracked in Taiga, and every branch, commit and pull request carries its Taiga reference. [CONTRIBUTING.md](CONTRIBUTING.md) has the branch names, commit format and pull request process.
+
+## Credits
+
+Every third-party asset in the game is recorded in **[CREDITS.md](CREDITS.md)** with its title, author, source, license and what we changed. That file is this project's credits section: add a row there for every new third-party asset. [docs/ASSET_AUDIT.csv](docs/ASSET_AUDIT.csv) is the file-by-file audit behind it.
+
+Mission credit order: NASA, ASU, JPL-Caltech, Psyche Project. NASA and Psyche mission images and models are courtesy NASA/JPL-Caltech/ASU.
 
 ## Team
 
-| Name             | Role                      |
-| ---------------- | ------------------------- |
-| Zachariah Hintze | Scrum Master              |
+| Name | Role |
+| --- | --- |
+| Zachariah Hintze | Scrum Master |
 | Richard Jaworski | Git Master / Project Lead |
-| Nawang Gurung    | Lead Game Designer        |
-| Brandon Chong    | Lead VR Coordinator       |
-| Ethan Tomasi     | Testing Lead              |
+| Ethan Tomasi | Testing Lead |
 
 ## Acknowledgments
 
-- **Dr. Cassie Bowman** -- Project Sponsor, NASA Psyche Mission, ASU
-- **NASA Psyche Mission** -- [science.nasa.gov/mission/psyche](https://science.nasa.gov/mission/psyche/)
-- **Arizona State University** -- School of Computing and Augmented Intelligence
-- **Third-party models, sounds and fonts** -- see [CREDITS.md](CREDITS.md)
+- **Dr. Cassie Bowman**, project sponsor, NASA Psyche mission, Arizona State University
+- **Psyche Student Collaborations**, the program this project belongs to
+- **Arizona State University**, School of Computing and Augmented Intelligence

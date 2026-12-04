@@ -10,6 +10,8 @@ courtesy.
 
 Game created using the [Unity Engine](https://unity.com/) by Unity Technologies under the [Unity Editor Software Terms](https://unity.com/legal/editor-terms-of-service/software)
 
+XR rig visuals, UI sprites and demo materials come from Unity's XR Interaction Toolkit, XR Hands and VR Template samples by Unity Technologies, under the [Unity Companion License](https://unity.com/legal/licenses/unity-companion-license)
+
 Original assets created using Blender by the [Blender Foundation](https://www.blender.org/) under the [GNU General Public License v3.0 or later (GPL-3.0-or-later) — distributed Blender binaries](https://www.blender.org/about/license/)
 
 ## 3D models
@@ -48,6 +50,9 @@ NASA/JPL-Caltech permission.
 | PIA23879 (thruster firing), PIA24788 (thruster installation) | NASA/JPL-Caltech | Thruster tab |
 | Spacecraft cutout (Psyche fact sheet) | NASA/JPL-Caltech | Console header icon |
 | Gravity Assist Artwork | Caitlin Richard | Gravity Assist Poster |
+| The Alma Mission (Psyche Inspired 2020-21) | A. Thornhill | Bedroom picture frame |
+| Psyche Spacecraft Assembling Manual (Psyche Inspired 2020-21) | X. Hu | Poster |
+| The Vessel (Psyche Inspired 2025-26) | E. Pappas | Poster |
 | Psyche Logo | Michael Taylor | Used in multiple locations |
 
 The three-site Deep Space Network diagram on the same tab was drawn by the team.
@@ -76,6 +81,7 @@ round-trip chart in the books were drawn by the team. The video is cropped below
 | Bedroom Ambience | mernantau | [freesound.org](https://freesound.org/people/mernantau/sounds/766159/) | [CC0 1.0 0](https://creativecommons.org/publicdomain/zero/1.0/) | Used as background for Bedroom scene |
 | Synth Texture 3 | nomiqbomi | [freesound.org](https://freesound.org/people/nomiqbomi/sounds/578802/) | [CC0 1.0 0](https://creativecommons.org/publicdomain/zero/1.0/) | Used as a sting for when date-cards appear |
 | Nemorum | Vrymaa and Paul Couture | [freesound.org](https://freesound.org/people/Vrymaa/sounds/770064/) | [CC0 1.0 0](https://creativecommons.org/publicdomain/zero/1.0/) | Clipped and used as a transition between scenes |
+| Basketball Hits | zmobie | [freesound.org/people/zmobie/packs/17904](https://freesound.org/people/zmobie/packs/17904/) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Basketball bounces |
 
 
 
@@ -90,4 +96,5 @@ made by the team, with some clips from [NASA's historical sounds](https://www.na
 | --- | --- | --- |
 | Barlow Condensed SemiBold | [Google Fonts](https://fonts.google.com/specimen/Barlow+Condensed) | [SIL Open Font License 1.1](https://openfontlicense.org) (text in `Assets/Fonts/OFL-BarlowCondensed.txt`) |
 | Inter Regular | [Google Fonts](https://fonts.google.com/specimen/Inter) | [SIL Open Font License 1.1](https://openfontlicense.org) (text in `Assets/Fonts/OFL-Inter.txt`) |
+| Liberation Sans (TextMesh Pro default font) | [Liberation Fonts](https://github.com/liberationfonts/liberation-fonts) | [SIL Open Font License 1.1](https://openfontlicense.org) |
 | Barlow Condensed Bold, Barlow SemiBold (printed in the book page images) | [Google Fonts](https://fonts.google.com/specimen/Barlow) | [SIL Open Font License 1.1](https://openfontlicense.org) |
