@@ -21,12 +21,12 @@ and explaining the reason for changing its expected answer.
 | other | October 1 | Story | session_end | Ended on Fixture B |
 
 All sessions use `fixture-v1` except `open`, which uses `fixture-v2`.
-The complete session has a one-record duplicate; its seven-record nested copy wins.
-The expired session has five valid records and a malformed unterminated sixth line.
+The complete session has a one-record duplicate; its eight-record nested copy wins.
+The expired session has six valid records and a malformed unterminated seventh line.
 The malformed file has a bad newline-terminated record and must be named and skipped.
 `unrelated.jsonl` must not be discovered because its name does not match `session_*`.
 
-- Completion: only `complete` succeeds among three Event sessions: 1/3 = 33.33%.
+- Completion: only `complete` succeeds among three Event visitor sessions: 1/3 = 33.33%.
 - Exit rate: exclude `open`; one abnormal among four remaining sessions = 25%.
 - Loads are 4 and 12 seconds; maximum = 12 seconds.
 - `complete` samples: (10 s, 60 FPS, 0.5%) and (20 s, 30 FPS, 2%).
@@ -38,6 +38,11 @@ The malformed file has a bad newline-terminated record and must be named and ski
   exit rate remains 1/4 and measurement totals remain unchanged.
 - Starting October 2 includes expired, suspended and open: completion 0/2,
   exit rate 1/2, load 12, FPS 80, overruns 0.5%.
+
+Every Event session in these three folders has a `kiosk_first_input` record straight
+after `session_start`, so each one is a visitor session under the Quality Plan's
+definition (added for TG-305; the completion and exit answers did not change, only
+record counts, by one, and durations, by ten seconds).
 
 Records have elapsed times spaced ten seconds apart to make durations easy to
 check. Performance-window seconds are separate recorded measurements used as weights.
@@ -52,6 +57,28 @@ performance window are omitted. A 10-second window has invalid FPS but valid 2%
 overruns; a 20-second window has valid 60 FPS but invalid 101% overruns. The independent
 denominators are therefore 10 seconds for overruns and 20 for FPS. Four diagnostic
 lines name the invalid measurements. Completion and abnormal exits are both 0/1.
+
+## Visitors folder
+
+Seven ended Event sessions on Fixture C (`fixture-v3`), one per day, for the Quality
+Plan's visitor definition: a visitor session contains `kiosk_first_input`. The staff
+reset hold lasts 4 seconds and includes both triggers, so it also fires the visitor
+start; a session whose start is followed only by passive records and a `restart`
+end within 5 seconds is that hold and is not a visitor.
+
+| ID | After session_start | Expected result |
+| --- | --- | --- |
+| finished | start at 10 s, completed, clock expired, quit | Visitor; completed |
+| late | start at 10 s, clock expired, completed, restart at 40 s | Visitor; not completed |
+| nostart | scene ready (5 s load), quit | Not a visitor: no start |
+| staffreset | start at 10 s, idle record, restart at 14 s | Not a visitor: staff reset |
+| slowreset | start at 10 s, restart at 16 s | Visitor (6 s is past the hold window); not completed |
+| touchedreset | start at 10 s, object grabbed, restart at 14 s | Visitor (it touched something); not completed |
+| quit | start at 10 s, application quit at 13 s | Visitor (a quit is not the reset hold); not completed |
+
+- Completion: one of five visitors = 20%.
+- Exit rate: all seven ended = 0/7.
+- One load of 5 seconds; no performance samples.
 
 Additional reader-boundary tests create temporary copies to exercise encoding,
 validation, duplicate ties, and a simulated permission failure. That failure is

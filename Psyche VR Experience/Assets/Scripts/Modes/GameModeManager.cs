@@ -34,6 +34,21 @@ namespace PsycheVR.Modes
         /// <summary>True when <see cref="ActiveMode"/> is <see cref="GameMode.Story"/>.</summary>
         public static bool IsStory => ActiveMode == GameMode.Story;
 
+        /// <summary>The mode this build boots into, read once from <see cref="GameModeConfig"/>.</summary>
+        public static GameMode StartMode { get; private set; } = FallbackMode;
+
+        /// <summary>True when the build opens on the Story / Event select screen.</summary>
+        public static bool HasSelectScreen => StartMode == GameMode.Select;
+
+        /// <summary>True in the Event kiosk release build, read once from <see cref="GameModeConfig"/>.</summary>
+        public static bool KioskArmingBuild { get; private set; }
+
+        /// <summary>
+        /// Where a staff reset of Event mode goes: back to the select screen in a build that has one,
+        /// otherwise straight back into Event.
+        /// </summary>
+        public static GameMode EventResetTarget => HasSelectScreen ? GameMode.Select : GameMode.Event;
+
         /// <summary>
         /// Raised before an accepted admin restart or mode switch reloads the scene.
         /// The argument is the next mode; ActiveMode still identifies the ending mode.
@@ -55,8 +70,11 @@ namespace PsycheVR.Modes
             DontDestroyOnLoad(go);
             instance = go.AddComponent<GameModeManager>();
 
-            ActiveMode = ReadDefaultMode();
-            Debug.Log($"{LogPrefix} Booting in {ActiveMode} mode.");
+            StartMode = ReadDefaultMode();
+            ActiveMode = StartMode;
+            var config = GameModeConfig.Load();
+            KioskArmingBuild = config != null && config.KioskArming;
+            Debug.Log($"{LogPrefix} Booting in {ActiveMode} mode{(KioskArmingBuild ? " (kiosk arming build)" : "")}.");
         }
 
         /// <summary>
@@ -83,7 +101,7 @@ namespace PsycheVR.Modes
 
         private static GameMode ReadDefaultMode()
         {
-            var config = Resources.Load<GameModeConfig>(GameModeConfig.AssetName);
+            var config = GameModeConfig.Load();
             if (config != null)
                 return config.DefaultMode;
 

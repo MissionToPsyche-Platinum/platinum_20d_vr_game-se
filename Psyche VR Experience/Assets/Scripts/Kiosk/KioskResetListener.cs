@@ -10,7 +10,9 @@ namespace PsycheVR.Kiosk
     /// for a visitor holding two props to fall into; this one needs a deliberate hand shape on each
     /// controller, and nothing in Event mode uses Y or the stick click. After
     /// <see cref="indicatorDelaySeconds"/> the shared <see cref="HoldRingHud"/> appears mid-view and fills;
-    /// completing the hold reloads the master scene in Event mode, which resets every object.
+    /// completing the hold reloads the master scene, which resets every object: back to the Story / Event
+    /// select screen in a build that opens on it, otherwise straight back into Event mode. In the Event kiosk
+    /// release build the first completed hold also arms kiosk mode (<see cref="KioskArming"/>).
     ///
     /// Ticks on unscaled time so it works while the game is paused. F9 in the editor.
     /// </summary>
@@ -22,6 +24,12 @@ namespace PsycheVR.Kiosk
         private const string SecondaryButtonControl = "/secondaryButton";      // Y on the left controller
         private const string ThumbstickClickControl = "/{Primary2DAxisClick}";
         private const string EditorFallbackControl = "<Keyboard>/f9";
+
+        // The kiosk mode notice uses the hand-over card's look at the session's distances and timings.
+        private const float NoticeDistance = 1.35f;
+        private const float NoticeFadeSeconds = 1f;
+        private const float NoticeHoldSeconds = 4f;
+        private const float NoticeMarginSeconds = 0.25f;   // the guide appears just after the card has gone
 
         private static readonly string[] Controls =
         {
@@ -104,8 +112,49 @@ namespace PsycheVR.Kiosk
 
         private void ResetRoom()
         {
-            Debug.Log($"{LogPrefix} Reset combo held {holdSeconds:0.#}s; reloading Event mode.", this);
-            GameModeManager.SwitchTo(GameMode.Event);
+            GameMode target = GameModeManager.EventResetTarget;
+            Debug.Log($"{LogPrefix} Reset combo held {holdSeconds:0.#}s; reloading into {target}.", this);
+            if (GameModeManager.KioskArmingBuild && KioskArming.Arm())
+                Debug.Log($"{LogPrefix} Kiosk mode armed; every session now ends with the hand-over message.", this);
+            GameModeManager.SwitchTo(target);
+        }
+
+        private bool _showNotice;
+
+        /// <summary>
+        /// Claims the pending notice in Awake, before any Start runs, so the controller guide and the session
+        /// already know to wait for it when they start.
+        /// </summary>
+        private void Awake()
+        {
+            if (!GameModeManager.KioskArmingBuild || !KioskArming.TakePendingNotice())
+                return;
+
+            _showNotice = true;
+            KioskArming.NoticeShownFor(NoticeFadeSeconds * 2f + NoticeHoldSeconds + NoticeMarginSeconds);
+        }
+
+        /// <summary>
+        /// In the Event kiosk release build, shows "Kiosk mode activated" once, in the first room after the
+        /// hold that armed kiosk mode. The notice is queued before the reload because the reload destroys
+        /// anything shown before it.
+        /// </summary>
+        private void Start()
+        {
+            if (!_showNotice)
+                return;
+
+            if (cameraTransform == null && Camera.main != null)
+                cameraTransform = Camera.main.transform;
+            if (cameraTransform == null)
+            {
+                KioskArming.NoticeShownFor(0f);
+                Debug.LogError($"{LogPrefix} No camera for the kiosk mode notice.", this);
+                return;
+            }
+
+            HandoverMessage.Spawn(cameraTransform, NoticeDistance).ShowNotice(KioskArming.ActivatedText, NoticeFadeSeconds, NoticeHoldSeconds);
+            Debug.Log($"{LogPrefix} Showed the kiosk mode notice.", this);
         }
     }
 }

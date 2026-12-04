@@ -21,8 +21,14 @@ complete record rejects the file. Files that cannot be read and directory access
 failures are named on stderr. Duplicate IDs keep the copy with the most complete
 records; ties keep the first path in lexical order. Duplicate decisions are printed.
 
-* Event completion uses all selected Event-mode sessions as visitors. Completion
-  must occur before the first clock expiry in record order; no expiry is required.
+* Event completion follows the Quality Plan: a visitor session is an Event-mode
+  session that contains `kiosk_first_input`. A session whose first input is followed
+  only by passive records (idle, performance, storage, low-memory and application
+  lifecycle) and a `restart` end within 5 seconds is the staff reset hold, which
+  includes both triggers, and is not a visitor. Completion must occur before the
+  first clock expiry in record order; no expiry is required. The report prints how
+  many Event sessions fell into each group, and the CSV's
+  `eventCompletedBeforeExpiry` column says why a session was not counted.
 * Exit rate includes both modes. The latest session by start timestamp on each
   device is excluded if unended. Tied latest unended sessions are all excluded.
   Among remaining sessions, no end and a last event other than pause/focus loss is

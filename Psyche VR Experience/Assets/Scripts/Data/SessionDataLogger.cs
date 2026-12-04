@@ -105,6 +105,10 @@ namespace PsycheVR.Data
             if (session != null || loggingFailed)
                 return;
 
+            // Nothing is being played on the select screen, and the report tools read Story and Event sessions only.
+            if (GameModeManager.ActiveMode == GameMode.Select)
+                return;
+
             if (string.IsNullOrWhiteSpace(Application.persistentDataPath))
             {
                 loggingFailed = true;
@@ -157,7 +161,8 @@ namespace PsycheVR.Data
         private void OnSessionRestarting(GameMode nextMode)
         {
             loadStartRealtime = Time.realtimeSinceStartup;
-            EndSession(nextMode == sessionMode ? "restart" : "mode_change");
+            // A return to the select screen is the staff reset of this session, the same as a reload into its own mode.
+            EndSession(nextMode == sessionMode || nextMode == GameMode.Select ? "restart" : "mode_change");
             restartPending = true;
         }
 

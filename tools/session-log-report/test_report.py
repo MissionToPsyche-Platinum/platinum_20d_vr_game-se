@@ -61,7 +61,7 @@ class ReportTests(unittest.TestCase):
         self.assertIn('Skipped ', result.stderr)
         self.assertIn('Duplicate complete:', result.stderr)
         self.assertIn('session_short.jsonl', result.stderr)
-        self.assertIn('session_expired.jsonl:6: ignored unfinished final record', result.stderr)
+        self.assertIn('session_expired.jsonl:7: ignored unfinished final record', result.stderr)
         self.assertEqual(len(result.stderr.splitlines()), 3)
         self.assertNotIn('unrelated.jsonl', result.stderr)
 
@@ -94,6 +94,14 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(len(result.stderr.splitlines()), 4)
         self.assertEqual(rows[0]['fpsSampleSeconds'], '20.0')
         self.assertEqual(rows[0]['overrunSampleSeconds'], '10.0')
+
+    def test_visitor_definition_follows_the_quality_plan(self):
+        result, rows = self.run_report('visitors')
+        self.assert_metrics(result, EXPECTED['visitors']['metrics'])
+        self.assertIn('Event sessions: 5 visitor; not counted as visitors: '
+                      '1 with no visitor start, 1 staff resets', result.stdout)
+        by_id = {row['sessionId']: row['eventCompletedBeforeExpiry'] for row in rows}
+        self.assertEqual(by_id, EXPECTED['visitors']['completed'])
 
     def test_bad_date_and_missing_folder_fail_clearly(self):
         for group, options in [('main', ['--since', 'not-a-date']), ('missing', [])]:
@@ -128,7 +136,7 @@ class ReaderBoundaryTests(unittest.TestCase):
         path = self.write(self.records)
         path.write_bytes(('\ufeff' + '\r\n\r\n'.join(json.dumps(r) for r in self.records)).encode())
         session, warnings = read_session(path)
-        self.assertEqual(len(session.records), 7)
+        self.assertEqual(len(session.records), len(self.records))
         self.assertEqual(warnings, [])
 
     def test_invalid_complete_records_reject_whole_file(self):
@@ -145,7 +153,7 @@ class ReaderBoundaryTests(unittest.TestCase):
                 self.assertIn('session_test.jsonl', warnings[0])
 
     def test_ended_session_cannot_have_more_records(self):
-        records = self.records + [{**self.records[-1], 'sequence': 7}]
+        records = self.records + [{**self.records[-1], 'sequence': len(self.records)}]
         with self.assertRaisesRegex(ValueError, 'inconsistent'):
             read_session(self.write(records))
 
@@ -167,7 +175,7 @@ class ReaderBoundaryTests(unittest.TestCase):
                  for r in self.records]
         self.write(newer, 'session_newer.jsonl')
         sessions, _ = load_sessions(self.root)
-        rows, _, _ = calculate(sessions, exit_states(sessions))
+        rows, _, _, _ = calculate(sessions, exit_states(sessions))
         row = next(r for r in rows if r['sessionId'] == 'complete')
         self.assertEqual(row['eventCompletedBeforeExpiry'], 'true')
         self.assertEqual(row['exitState'], 'suspended')

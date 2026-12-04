@@ -20,14 +20,14 @@ namespace PsycheVR.UI
     /// that opens it with the admin section showing (Story/Event, Debug Teleport, Quit Game) runs only in
     /// the editor (F8): a Quest kiosk has no use for it, and the helper's room reset is its own combo
     /// (<see cref="PsycheVR.Kiosk.KioskResetListener"/>). In Event mode the admin section leaves Story
-    /// Mode out. Story mode can still open on start (<see cref="showOnStart"/>).
+    /// Mode out. A Story-only build can still open on start (<see cref="showOnStart"/>); a select-screen build never does.
     /// </summary>
     [DisallowMultipleComponent]
     public class PauseMenuController : MonoBehaviour
     {
         [Header("Placement")]
         [SerializeField] private Transform cameraTransform;
-        [Tooltip("Open the menu when the scene starts. Story mode only: Event mode boots straight into the room for kiosk visitors.")]
+        [Tooltip("Open the menu when the scene starts. Story-only builds: Event mode and the select-screen build start straight in the room.")]
         [SerializeField] private bool showOnStart;
         [SerializeField] private float distanceFromCamera = 1.35f;
         [SerializeField] private float minDistanceFromCamera = 0.45f;
@@ -97,8 +97,9 @@ namespace PsycheVR.UI
 
         private void Start()
         {
-            // A kiosk visitor must never see a Resume button; Event mode starts unpaused.
-            SetMenuVisible(showOnStart && GameModeManager.IsStory);
+            // A kiosk visitor must never see a Resume button; Event mode starts unpaused. A build with the
+            // select screen has already asked the player to choose, so Story starts unpaused there too.
+            SetMenuVisible(showOnStart && GameModeManager.IsStory && !GameModeManager.HasSelectScreen);
         }
 
         private void OnEnable()

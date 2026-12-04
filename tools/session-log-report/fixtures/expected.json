@@ -8,8 +8,8 @@
     ],
     "rows": {
       "complete": {
-        "recordCount": "7",
-        "durationSeconds": "60",
+        "recordCount": "8",
+        "durationSeconds": "70",
         "exitState": "ended",
         "eventCompletedBeforeExpiry": "true",
         "worstSceneLoadSeconds": "4.00",
@@ -19,8 +19,8 @@
         "overrunSampleSeconds": "30.0"
       },
       "expired": {
-        "recordCount": "5",
-        "durationSeconds": "40",
+        "recordCount": "6",
+        "durationSeconds": "50",
         "exitState": "abnormal",
         "eventCompletedBeforeExpiry": "false",
         "worstSceneLoadSeconds": "12.00",
@@ -33,7 +33,7 @@
         "eventCompletedBeforeExpiry": "n/a: not Event mode"
       },
       "open": {
-        "recordCount": "2",
+        "recordCount": "3",
         "exitState": "open",
         "eventCompletedBeforeExpiry": "false"
       },
@@ -94,5 +94,22 @@
       "n/a: no valid samples",
       "fps: 60.00; overruns > 17.4 ms: 2.00%"
     ]
+  },
+  "visitors": {
+    "metrics": [
+      "20.00% (1/5)",
+      "0.00% (0/7)",
+      "5.00 s",
+      "fps: n/a: no valid samples; overruns > 17.4 ms: n/a: no valid samples"
+    ],
+    "completed": {
+      "finished": "true",
+      "late": "false",
+      "nostart": "n/a: no visitor start",
+      "staffreset": "n/a: staff reset",
+      "slowreset": "false",
+      "touchedreset": "false",
+      "quit": "false"
+    }
   }
 }

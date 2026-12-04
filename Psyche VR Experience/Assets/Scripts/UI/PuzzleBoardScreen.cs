@@ -18,7 +18,7 @@ namespace PsycheVR.Gameplay
     ///
     /// The board's plaque sits under a heavily non-uniformly scaled transform, so the canvas is parented
     /// to the board's parent and placed in world space on the face: the face is the side of the plaque's
-    /// bounds that its up axis points out of, and its own up runs against the plaque's forward (the
+    /// bounds (taken square to the plaque's heading) that its up axis points out of, and its own up runs against the plaque's forward (the
     /// plaque leans back, forward pointing down the slope). The face plane is <see cref="faceMarker"/>'s.
     /// </summary>
     public class PuzzleBoardScreen : MonoBehaviour
@@ -72,6 +72,13 @@ namespace PsycheVR.Gameplay
         private RectTransform _card;
         private TMP_Text _centreTitle;
         private Image[] _dots;
+
+        /// <summary>Title of the completion page. The Event room keeps the serialized one; the bedroom board is given the story's line.</summary>
+        public string CompleteTitle
+        {
+            get => completeTitle;
+            set => completeTitle = value;
+        }
 
         /// <summary>Number of kinds of piece (progress dots).</summary>
         public int PieceCount => pieces.Length;
@@ -187,11 +194,25 @@ namespace PsycheVR.Gameplay
             if (_root != null || plaque == null) return;
             Transform t = plaque.transform;
             Vector3 n = t.up.normalized, up = -t.forward.normalized, right = Vector3.Cross(up, n);
-            Bounds b = plaque.bounds;
+            // The plaque's box is taken square to the way the plaque faces, not to the world axes: a box square to the
+            // world only fits a plaque that faces along an axis (the Event room's), and is too big at any other heading.
+            Vector3 flat = Vector3.ProjectOnPlane(n, Vector3.up);
+            Quaternion heading = flat.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(flat.normalized, Vector3.up) : Quaternion.identity;
+            Quaternion unturn = Quaternion.Inverse(heading);
+            Bounds local = plaque.localBounds;
+            Vector3 lo = Vector3.positiveInfinity, hi = Vector3.negativeInfinity;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = local.center + Vector3.Scale(local.extents,
+                    new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f));
+                Vector3 p = unturn * t.TransformPoint(corner);
+                lo = Vector3.Min(lo, p); hi = Vector3.Max(hi, p);
+            }
+            var b = new Bounds(heading * ((lo + hi) * 0.5f), Vector3.zero);
             float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
             for (int i = 0; i < 8; i++)
             {
-                var c = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
+                Vector3 c = heading * new Vector3((i & 1) == 0 ? lo.x : hi.x, (i & 2) == 0 ? lo.y : hi.y, (i & 4) == 0 ? lo.z : hi.z);
                 Vector3 d = c - b.center;
                 float x = Vector3.Dot(d, right), y = Vector3.Dot(d, up);
                 minX = Mathf.Min(minX, x); maxX = Mathf.Max(maxX, x); minY = Mathf.Min(minY, y); maxY = Mathf.Max(maxY, y);

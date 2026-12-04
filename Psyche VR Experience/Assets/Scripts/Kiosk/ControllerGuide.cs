@@ -50,6 +50,12 @@ namespace PsycheVR.Kiosk
         {
             if (session == null) session = GetComponent<KioskSession>();
             if (session == null || session.CurrentPhase != KioskSession.Phase.Armed) { enabled = false; return; }
+            if (!KioskArming.NoticeShowing) Show();
+        }
+
+        /// <summary>Builds the card in front of the visitor. Waits while the "Kiosk mode activated" notice is up.</summary>
+        private void Show()
+        {
             Build();
             var origin = FindAnyObjectByType<XROrigin>();
             var head = origin != null && origin.Camera != null ? origin.Camera.transform : (Camera.main != null ? Camera.main.transform : null);
@@ -59,7 +65,13 @@ namespace PsycheVR.Kiosk
 
         private void Update()
         {
-            if (_root == null) return;
+            if (_root == null)
+            {
+                // Still waiting for the kiosk mode notice to fade; nothing to show once the session has started.
+                if (_fadeStart < 0f && session != null && session.CurrentPhase == KioskSession.Phase.Armed && !KioskArming.NoticeShowing)
+                    Show();
+                return;
+            }
             if (_fadeStart < 0f && session.CurrentPhase != KioskSession.Phase.Armed) _fadeStart = Time.time;
             if (_fadeStart < 0f) return;
             float k = Mathf.Clamp01((Time.time - _fadeStart) / FadeSeconds);

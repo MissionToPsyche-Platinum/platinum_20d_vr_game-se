@@ -362,8 +362,8 @@ namespace PsycheVR.Story.PlayModeTests
             caseObject.transform.SetParent(owner.transform);
             var body = caseObject.AddComponent<Rigidbody>();
             body.useGravity = false;
+            body.interpolation = RigidbodyInterpolation.Interpolate;   // as on the real desk's case
             caseObject.AddComponent<BoxCollider>();
-            caseObject.AddComponent<HingeJoint>();
             var grab = (Behaviour)caseObject.AddComponent(Type.GetType(
                 "UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable, Unity.XR.Interaction.Toolkit", true));
             var glassCase = caseObject.AddComponent(RuntimeType("ButtonCaseController"));
@@ -383,9 +383,30 @@ namespace PsycheVR.Story.PlayModeTests
 
             Assert.That(openAllowed(), Is.True, "Back at the desk the case can be opened.");
             Assert.That(grab.enabled, Is.True);
-            Assert.That(body.isKinematic, Is.False);
+            Assert.That(body.isKinematic, Is.True, "The case only moves by its own swing, never by a push.");
             Assert.That(IsUnlocked(button), Is.False, "The button is not slappable through the closed case.");
-            glassCase.GetType().GetMethod("LockCaseOpen", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(glassCase, null);
+            Quaternion shut = caseObject.transform.rotation;
+            Call(glassCase, "OpenOnInteract");
+            Func<float> angle = () => (float)glassCase.GetType().GetProperty("CurrentAngle").GetValue(glassCase);
+            float clear = (float)glassCase.GetType().GetProperty("ButtonClearAngle").GetValue(glassCase);
+            float open = (float)glassCase.GetType().GetProperty("OpenAngle").GetValue(glassCase);
+            float armedAt = -1f;
+            for (float waited = 0f; waited < 3f && angle() < open; waited += Time.deltaTime)
+            {
+                if (armedAt < 0f && IsUnlocked(button)) armedAt = angle();
+                Assert.That(IsUnlocked(button), Is.EqualTo(angle() >= clear),
+                    "The button arms exactly when the case has swung clear of it.");
+                yield return null;
+            }
+            Assert.That(angle(), Is.EqualTo(open), "The case finishes flat on its back.");
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            Assert.That(Quaternion.Angle(shut, caseObject.transform.rotation), Is.EqualTo(open).Within(1f),
+                "The case itself turns the full swing, not just its angle reading.");
+            Assert.That(armedAt, Is.GreaterThanOrEqualTo(clear).And.LessThan(open),
+                "The button arms mid-swing, before the case is fully open.");
+            Assert.That(grab.enabled, Is.False, "An open case cannot be picked up.");
+            Assert.That(body.isKinematic, Is.True);
             Assert.That(IsUnlocked(button), Is.True, "Opening the case makes the button slappable.");
             completed.Invoke();
             Assert.That(Phase, Is.EqualTo(StoryPhase.FreePlay));

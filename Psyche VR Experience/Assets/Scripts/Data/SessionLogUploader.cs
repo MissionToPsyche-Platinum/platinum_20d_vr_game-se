@@ -5,6 +5,7 @@ using System.Security;
 using System.Text;
 using UnityEngine;
 using UnityEngine.Networking;
+using PsycheVR.Modes;
 
 namespace PsycheVR.Data
 {
@@ -23,6 +24,7 @@ namespace PsycheVR.Data
         private bool rerunWanted;
         private float nextPeriodic;
         private SessionUploadConfig config;
+        private bool uploadsOff;
         private bool busy;
         private bool attemptedUpload;
         private string lastResult = "Not uploaded yet.";
@@ -54,6 +56,15 @@ namespace PsycheVR.Data
             if (instance != null && instance != this) { Destroy(this); return; }
             instance = this;
             DontDestroyOnLoad(gameObject);
+            var build = GameModeConfig.Load();
+            uploadsOff = build != null && !build.SessionUploads;
+            if (uploadsOff)
+            {
+                // Event kiosk release: logs stay on the headset; no request is ever made.
+                lastResult = "Upload removed from this build.";
+                Debug.Log("[SessionLogUploader] " + lastResult, this);
+                return;
+            }
             config = SessionUploadConfig.Load();
             if (config == null)
             {
@@ -66,6 +77,7 @@ namespace PsycheVR.Data
         {
             // Logger bootstrap finishes before the startup pass, regardless of Start order.
             yield return null;
+            if (uploadsOff) yield break;
             if (config == null)
             {
                 // Legacy receipts still migrate when uploads are disabled.

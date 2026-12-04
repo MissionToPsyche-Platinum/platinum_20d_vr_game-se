@@ -1,0 +1,20 @@
+{
+    "name": "PsycheVR.Modes.PlayModeTests",
+    "rootNamespace": "PsycheVR.Modes.PlayModeTests",
+    "references": [
+        "Unity.XR.Interaction.Toolkit",
+        "Unity.TextMeshPro",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "UNITY_EDITOR"
+    ]
+}

@@ -35,6 +35,8 @@ namespace PsycheVR.Kiosk
         private CanvasGroup _group;
         private TMP_Text _title;
         private TMP_Text _action;
+        private GameObject _kicker;
+        private GameObject _rule;
         private Material _materialInstance;
 
         /// <summary>
@@ -97,6 +99,8 @@ namespace PsycheVR.Kiosk
             message._group.blocksRaycasts = false;
             message._title = title;
             message._action = action;
+            message._kicker = kicker.gameObject;
+            message._rule = rule.gameObject;
             message._materialInstance = materialInstance;
             return message;
         }
@@ -176,6 +180,29 @@ namespace PsycheVR.Kiosk
             _action.transform.parent.gameObject.SetActive(_action.text.Length > 0);
             Debug.Log($"{LogPrefix} Showing for {holdSeconds:0.#}s.", this);
             StartCoroutine(Run(Mathf.Max(0f, fadeSeconds), Mathf.Max(0f, holdSeconds)));
+        }
+
+        /// <summary>
+        /// Shows a one-line notice on the same card: no "END OF YOUR SESSION" line, no rule and no call to action,
+        /// with the title centred on the card. Fades and destroys itself like <see cref="Show"/>.
+        /// </summary>
+        /// <param name="text">The single line shown.</param>
+        /// <param name="fadeSeconds">Seconds for each fade, in and out.</param>
+        /// <param name="holdSeconds">Seconds the text stays fully visible between the fades.</param>
+        public void ShowNotice(string text, float fadeSeconds, float holdSeconds)
+        {
+            if (_kicker == null || _rule == null || _title == null)
+            {
+                Debug.LogError($"{LogPrefix} ShowNotice called on an instance not created by Spawn.", this);
+                return;
+            }
+
+            _kicker.SetActive(false);
+            _rule.SetActive(false);
+            const float titleHeight = 112f;
+            Place(_title.rectTransform, Margin, (Height - titleHeight) * 0.5f, Width - 2f * Margin, titleHeight);
+            _title.alignment = TextAlignmentOptions.Center;
+            Show((text ?? "").Replace('\n', ' '), fadeSeconds, holdSeconds);
         }
 
         private IEnumerator Run(float fadeSeconds, float holdSeconds)

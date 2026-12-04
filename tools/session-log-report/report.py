@@ -29,12 +29,14 @@ def main(argv=None):
     sessions = [session for session in sessions
                 if (args.build is None or session.first.get('buildStamp') == args.build)
                 and (since is None or session.started >= since)]
-    rows, metrics, metric_diagnostics = calculate(sessions, states)
+    rows, metrics, metric_diagnostics, counts = calculate(sessions, states)
     diagnostics.extend(metric_diagnostics)
     for message in diagnostics:
         print(message, file=sys.stderr)
     print(f'Selected {len(sessions)} unique sessions; '
           f'{sum(states[s.session_id] == "open" for s in sessions)} open sessions excluded from exit rate')
+    print(f'Event sessions: {counts["visitors"]} visitor; not counted as visitors: '
+          f'{counts["no_start"]} with no visitor start, {counts["staff_resets"]} staff resets')
     width = max(len(value) for _, value, _ in metrics)
     print(f'{"Metric":<25} | {"Value":<{width}} | Target')
     print('-' * (width + 48))

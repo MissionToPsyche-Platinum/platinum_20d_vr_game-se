@@ -219,6 +219,30 @@ namespace PsycheVR.Story.PlayModeTests
         }
 
         [UnityTest]
+        public IEnumerator FreePlayClearsPresentationAndStaysEndedAfterReenableAndInput()
+        {
+            CreateDirector("Story");
+            yield return null;
+            yield return new WaitForSecondsRealtime(0.7f);
+            Assert.That(Read(card, "IsVisible"), Is.True);
+            director.GetType().GetMethod("GoTo").Invoke(director, new object[] { StoryPhase.FreePlay });
+            yield return new WaitForSecondsRealtime(0.8f);
+            Assert.That(card.gameObject.activeSelf, Is.False);
+            Assert.That(highlight.gameObject.activeSelf, Is.False);
+            ((Behaviour)director).enabled = false;
+            ((Behaviour)director).enabled = true;
+            director.GetType().GetMethod("GoTo").Invoke(director, new object[] { StoryPhase.Intro });
+            Press(keyboard.f8Key, queueEventOnly: true);
+            yield return null;
+            Release(keyboard.f8Key, queueEventOnly: true);
+            yield return null;
+            Assert.That(Phase, Is.EqualTo(StoryPhase.FreePlay));
+            Assert.That(card.gameObject.activeSelf || highlight.gameObject.activeSelf, Is.False);
+            Assert.That(phaseLogs, Is.EqualTo(new[] { "[StoryDirector] Entering Intro.",
+                "[StoryDirector] Entering FreePlay." }));
+        }
+
+        [UnityTest]
         public IEnumerator GrabTeleportsThenShows2003InBedroomAndEntersBuildOnce()
         {
             CreateDirector("Story");
