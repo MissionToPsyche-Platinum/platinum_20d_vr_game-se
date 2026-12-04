@@ -30,7 +30,7 @@ Original assets created using Blender by the [Blender Foundation](https://www.bl
 | Cute Furniture FREE - Low Poly 3D | ithappy | [Unity Asset Store](https://assetstore.unity.com/packages/3d/props/furniture/cute-furniture-free-low-poly-3d-models-pack-260522) | [Standard Unity Asset Store EULA](https://unity.com/legal/as-terms) | Assorted furniture assets |
 | Nature Starter Kit 1 | Shapes | [Unity Asset Store](https://assetstore.unity.com/packages/3d/environments/nature-starter-kit-1-49962) | [Standard Unity Asset Store EULA](https://unity.com/legal/as-terms) | Assorted outdoor assets |
 | Meta Quest Touch Plus controller | Copyright (c) 2019 Amazon ([WebXR Input Profiles](https://github.com/immersive-web/webxr-input-profiles)) | [npm @webxr-input-profiles/assets 1.0.20](https://www.npmjs.com/package/@webxr-input-profiles/assets) | [MIT](https://opensource.org/license/mit) | Rendered as the controller picture on the first Event screen; not shipped as a model |
-
+| Basketball | Nawang Gurung | Original Asset - Created in Spring 2026 | Original Asset - Created in Spring 2026 |Created the Basketball mesh and material |
  
 ## Images
 
@@ -49,6 +49,7 @@ NASA/JPL-Caltech permission.
 | Spacecraft cutout (Psyche fact sheet) | NASA/JPL-Caltech | Console header icon |
 | Gravity Assist Artwork | Caitlin Richard | Gravity Assist Poster |
 | Psyche Logo | Michael Taylor | Used in multiple locations |
+| Rogland Clear Night | [Greg Zaal](https://polyhaven.com/a/rogland_clear_night) - [CC0 1.0](https://polyhaven.com/license) | Used in outdoor skybox | 
 
 The three-site Deep Space Network diagram on the same tab was drawn by the team.
 
@@ -77,12 +78,17 @@ round-trip chart in the books were drawn by the team. The video is cropped below
 | Synth Texture 3 | nomiqbomi | [freesound.org](https://freesound.org/people/nomiqbomi/sounds/578802/) | [CC0 1.0 0](https://creativecommons.org/publicdomain/zero/1.0/) | Used as a sting for when date-cards appear |
 | Nemorum | Vrymaa and Paul Couture | [freesound.org](https://freesound.org/people/Vrymaa/sounds/770064/) | [CC0 1.0 0](https://creativecommons.org/publicdomain/zero/1.0/) | Clipped and used as a transition between scenes |
 
-
-
 The clips above are trimmed and level-matched. The mission headset's radio signal (Quindar
 tones and static) is synthesized by the team. The book, page and paper sounds were recorded or
 made by the team, with some clips from [NASA's historical sounds](https://www.nasa.gov/historical-sounds/)
 (public domain).
+
+## Video
+| Asset | Author | Source | Licence | Used for |
+| --- | --- | --- | --- | --- |
+| Video/PsycheLaunch.webm | [NASA JPL](https://www.youtube.com/@NASAJPL) | [Youtube](https://www.youtube.com/watch?v=AwCiHscmEQE) | NASA/JPL-Caltech permission | Video on the Mission Control Screen |
+
+
 
 ## Fonts
 
