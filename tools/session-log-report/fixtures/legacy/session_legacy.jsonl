@@ -1,0 +1,2 @@
+{"schemaVersion":1,"sessionId":"legacy","sequence":0,"timestampUtc":"2026-10-01T00:00:00Z","elapsedSeconds":0,"eventName":"session_start","mode":"Event","scene":"Fixture","details":"","applicationVersion":"test","platform":"Android","buildStamp":"fixture-v1","deviceName":""}
+{"schemaVersion":1,"sessionId":"legacy","sequence":1,"timestampUtc":"2026-10-01T00:00:00Z","elapsedSeconds":10,"eventName":"kiosk_first_input","mode":"Event","scene":"Fixture","details":"elapsedSeconds=0","applicationVersion":"test","platform":"Android","buildStamp":"fixture-v1","deviceName":""}

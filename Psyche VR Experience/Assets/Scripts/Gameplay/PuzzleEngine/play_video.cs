@@ -8,8 +8,21 @@ public class play_video : MonoBehaviour
     [SerializeField] private UnityEvent onVideoStarted = new UnityEvent();
     [SerializeField] private UnityEvent onVideoCompleted = new UnityEvent();
 
+    /// <summary>Completion of this player's video, also available to runtime subscribers.</summary>
+    public UnityEvent OnVideoCompleted => onVideoCompleted;
+
     void Start()
     {
+        EnsurePlayer();
+    }
+
+    // Start order between MonoBehaviours is unspecified, so a caller may reach StartVideo
+    // before this component's own Start has run.
+    private void EnsurePlayer()
+    {
+        if (_videoPlayer != null)
+            return;
+
         _videoPlayer = GetComponent<VideoPlayer>();
         if (_videoPlayer != null)
         {
@@ -26,6 +39,7 @@ public class play_video : MonoBehaviour
 
     public void StartVideo()
     {
+        EnsurePlayer();
         if (_videoPlayer == null)
             return;
 

@@ -1,3 +1,5 @@
+using PsycheVR.Modes;
+using PsycheVR.VR;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -12,13 +14,24 @@ using UnityEditor;
 
 namespace PsycheVR.UI
 {
+    /// <summary>
+    /// The rig's pause menu. Since TG-269 (2026-10-04) nothing a player does opens it: the menu button
+    /// and Escape do nothing in both modes (<see cref="pauseButtonEnabled"/>, off), and the admin combo
+    /// that opens it with the admin section showing (Story/Event, Debug Teleport, Quit Game) runs only in
+    /// the editor (F8): a Quest kiosk has no use for it, and the helper's room reset is its own combo
+    /// (<see cref="PsycheVR.Kiosk.KioskResetListener"/>). In Event mode the admin section leaves Story
+    /// Mode out. A Story-only build can still open on start (<see cref="showOnStart"/>); a select-screen build never does.
+    /// </summary>
     [DisallowMultipleComponent]
     public class PauseMenuController : MonoBehaviour
     {
         [Header("Placement")]
         [SerializeField] private Transform cameraTransform;
+        [Tooltip("Open the menu when the scene starts. Story-only builds: Event mode and the select-screen build start straight in the room.")]
         [SerializeField] private bool showOnStart;
         [SerializeField] private float distanceFromCamera = 1.35f;
+        [SerializeField] private float minDistanceFromCamera = 0.45f;
+        [SerializeField] private float clearancePadding = 0.12f;
         [SerializeField] private float verticalOffset = -0.02f;
         [SerializeField] private float menuScale = 0.0011f;
 
@@ -39,34 +52,63 @@ namespace PsycheVR.UI
         [SerializeField] private Color quitButtonTint = new Color(0.18f, 0.22f, 0.27f, 1f);
         [SerializeField] private Color buttonTextTint = new Color(0.95f, 0.96f, 0.98f, 1f);
 
+        [Header("Input")]
+        [Tooltip("Menu button and Escape toggle the menu. Off since TG-269: a visitor kept opening it by accident, and nothing in either mode needs it.")]
+        [SerializeField] private bool pauseButtonEnabled;
+
+        [Header("Admin")]
+        [Tooltip("Seconds both grips and both thumbstick clicks (F8) must be held to open the menu with the admin section. Editor only.")]
+        [SerializeField] private float adminHoldSeconds = 4f;
+        [Tooltip("Seconds into the hold before the progress ring appears. A brief accidental press shows nothing.")]
+        [SerializeField] private float adminIndicatorDelaySeconds = 1f;
+
         [Header("Events")]
         [SerializeField] private UnityEvent onResumeRequested = new UnityEvent();
         [SerializeField] private UnityEvent onRestartRequested = new UnityEvent();
         [SerializeField] private UnityEvent onQuitRequested = new UnityEvent();
+
+        private const float ContentSpacing = 14f;
+        private const float AdminLabelHeight = 22f;
+        private const float AdminLabelFontSize = 15f;
+        private const string CurrentModeSuffix = " (current)";
 
         private GameObject _menuRoot;
         private CanvasGroup _canvasGroup;
         private InputAction _pauseToggleAction;
         private float _timeScaleBeforePause = 1f;
 
+        private AdminCombo _adminCombo;
+        private GameObject _adminSection;
+        private HoldRingHud _adminRing;
+        private GameObject _storyModeButton;
+        private TextMeshProUGUI _storyModeLabel;
+        private TextMeshProUGUI _eventModeLabel;
+        private GameObject _debugTeleportButton;
+        private bool _adminRevealed;
+
         private void Awake()
         {
             EnsureCameraTransform();
             EnsureEventSystem();
             EnsurePauseToggleAction();
+            EnsureAdminCombo();
             BuildMenuIfNeeded();
         }
 
         private void Start()
         {
-            SetMenuVisible(showOnStart);
+            // A kiosk visitor must never see a Resume button; Event mode starts unpaused. A build with the
+            // select screen has already asked the player to choose, so Story starts unpaused there too.
+            SetMenuVisible(showOnStart && GameModeManager.IsStory && !GameModeManager.HasSelectScreen);
         }
 
         private void OnEnable()
         {
             EnsurePauseToggleAction();
+            EnsureAdminCombo();
+            _adminCombo?.Enable();
 
-            if (_pauseToggleAction == null)
+            if (_pauseToggleAction == null || !pauseButtonEnabled)
                 return;
 
             _pauseToggleAction.performed += OnPauseTogglePerformed;
@@ -75,12 +117,42 @@ namespace PsycheVR.UI
 
         private void OnDisable()
         {
+            _adminCombo?.Disable();
+            if (_adminRing != null)
+                _adminRing.Report(this, false, 0f);
+
             if (_pauseToggleAction == null)
                 return;
 
             _pauseToggleAction.performed -= OnPauseTogglePerformed;
             _pauseToggleAction.Disable();
         }
+
+        private void OnDestroy()
+        {
+            if (_adminCombo == null)
+                return;
+
+            _adminCombo.Completed -= RevealAdminSection;
+            _adminCombo.Dispose();
+            _adminCombo = null;
+        }
+
+        /// <summary>
+        /// Advances the admin combo (editor only) whether or not the menu shows: it opens the menu. Unscaled
+        /// time, because the menu holds the time scale at zero.
+        /// </summary>
+        private void Update()
+        {
+            if (_adminCombo == null || _adminRevealed)
+                return;
+
+            _adminCombo.Tick(Time.unscaledDeltaTime);
+            UpdateAdminRing();
+        }
+
+        /// <summary>The panel without the admin section: <see cref="panelSize"/> less the Quit row that moved into it (TG-270).</summary>
+        private Vector2 BasePanelSize => panelSize - new Vector2(0f, buttonSize.y + ContentSpacing);
 
         public void ToggleMenu()
         {
@@ -112,6 +184,9 @@ namespace PsycheVR.UI
             if (_canvasGroup == null)
                 return;
 
+            if (isVisible)
+                PlaceMenuInFrontOfCamera();
+
             _canvasGroup.alpha = isVisible ? 1f : 0f;
             _canvasGroup.interactable = isVisible;
             _canvasGroup.blocksRaycasts = isVisible;
@@ -120,9 +195,62 @@ namespace PsycheVR.UI
                 EventSystem.current.SetSelectedGameObject(null);
 
             if (isVisible)
+            {
                 PauseGameplay();
+            }
             else
+            {
+                // The admin section never survives a close: the next open starts hidden.
+                HideAdminSection();
+                _adminCombo?.Reset();
                 ResumeGameplay();
+            }
+        }
+
+        /// <summary>
+        /// Places the panel in front of the headset, pulled up short of anything solid.
+        ///
+        /// A fixed <see cref="distanceFromCamera"/> breaks anywhere the player stands close
+        /// to geometry. The bedroom teleport anchor faces a wall about a metre out, so the
+        /// world-space canvas materialised inside it and the depth test hid the menu
+        /// completely -- gameplay paused with nothing on screen.
+        ///
+        /// Scale tracks the distance so the panel keeps the same apparent size wherever it
+        /// lands, and hits on the rig itself are skipped: the sweep starts inside the
+        /// player's own CharacterController, which would otherwise read as a blocker at
+        /// zero distance.
+        /// </summary>
+        private void PlaceMenuInFrontOfCamera()
+        {
+            if (_menuRoot == null || cameraTransform == null)
+                return;
+
+            // Half the panel's short edge, so a wall that covers the panel is caught without
+            // a full-width sweep snagging on desks and floors the panel would clear anyway.
+            float sweepRadius = panelSize.y * menuScale * 0.5f;
+            float distance = distanceFromCamera;
+
+            RaycastHit[] hits = Physics.SphereCastAll(
+                cameraTransform.position,
+                sweepRadius,
+                cameraTransform.forward,
+                distanceFromCamera,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+
+            for (int i = 0; i < hits.Length; i++)
+            {
+                if (hits[i].transform.IsChildOf(transform))
+                    continue;
+
+                distance = Mathf.Min(distance, hits[i].distance - clearancePadding);
+            }
+
+            distance = Mathf.Clamp(distance, minDistanceFromCamera, distanceFromCamera);
+
+            _menuRoot.transform.localPosition = new Vector3(0f, verticalOffset, distance);
+            _menuRoot.transform.localRotation = Quaternion.identity;
+            _menuRoot.transform.localScale = Vector3.one * (menuScale * (distance / distanceFromCamera));
         }
 
         private void BuildMenuIfNeeded()
@@ -156,7 +284,7 @@ namespace PsycheVR.UI
             _canvasGroup.blocksRaycasts = false;
 
             RectTransform menuRect = _menuRoot.GetComponent<RectTransform>();
-            menuRect.sizeDelta = panelSize;
+            menuRect.sizeDelta = BasePanelSize;
 
             GameObject dimmer = CreateUiObject("Dimmer", _menuRoot.transform);
             StretchToFill(dimmer.GetComponent<RectTransform>());
@@ -198,7 +326,7 @@ namespace PsycheVR.UI
 
             VerticalLayoutGroup layout = content.AddComponent<VerticalLayoutGroup>();
             layout.padding = new RectOffset(28, 28, 24, 24);
-            layout.spacing = 14f;
+            layout.spacing = ContentSpacing;
             layout.childAlignment = TextAnchor.UpperCenter;
             layout.childControlHeight = true;
             layout.childControlWidth = true;
@@ -208,7 +336,120 @@ namespace PsycheVR.UI
             BuildHeader(content.transform);
 
             CreateButton("Resume Button", content.transform, "Resume", resumeButtonTint, OnResumePressed);
-            CreateButton("Quit Button", content.transform, "Quit Game", quitButtonTint, OnQuitPressed);
+
+            BuildAdminSection(content.transform);   // Quit Game lives there since TG-270
+        }
+
+        /// <summary>
+        /// Staff-only controls, hidden until <see cref="AdminCombo"/> completes. Story Mode
+        /// and Event Mode call <see cref="GameModeManager.SwitchTo"/>; pressing the current
+        /// mode restarts it; Story Mode is left out in Event mode, so the kiosk never reaches
+        /// the unfinished story. Quit Game sits last (TG-270). Debug Teleport is only shown in Story mode, and only where a
+        /// <see cref="BlinkTeleportRoute"/> exists (the rig prefab is shared with test
+        /// scenes that have none). All buttons reuse resumeButtonTint: every button already
+        /// uses the same neutral tint, and a new serialized colour would put another
+        /// property on the shared rig prefab for no visual gain.
+        /// </summary>
+        private void BuildAdminSection(Transform parent)
+        {
+            _adminSection = CreateUiObject("Admin Section", parent);
+
+            VerticalLayoutGroup layout = _adminSection.AddComponent<VerticalLayoutGroup>();
+            layout.spacing = ContentSpacing;
+            layout.childAlignment = TextAnchor.UpperCenter;
+            layout.childControlHeight = true;
+            layout.childControlWidth = true;
+            layout.childForceExpandHeight = false;
+            layout.childForceExpandWidth = true;
+
+            CreateLabel(
+                "Admin Label",
+                _adminSection.transform,
+                "ADMIN",
+                AdminLabelFontSize,
+                FontStyles.Bold,
+                outlineTint,
+                new Vector2(0f, AdminLabelHeight),
+                TextAlignmentOptions.Center);
+
+            GameObject modeRow = CreateUiObject("Mode Row", _adminSection.transform);
+            LayoutElement rowLayout = modeRow.AddComponent<LayoutElement>();
+            rowLayout.preferredHeight = buttonSize.y;
+            rowLayout.minHeight = buttonSize.y;
+
+            HorizontalLayoutGroup rowGroup = modeRow.AddComponent<HorizontalLayoutGroup>();
+            rowGroup.spacing = ContentSpacing;
+            rowGroup.childControlHeight = true;
+            rowGroup.childControlWidth = true;
+            rowGroup.childForceExpandHeight = true;
+            rowGroup.childForceExpandWidth = true;
+
+            Button storyButton = CreateButton("Story Mode Button", modeRow.transform, "Story Mode", resumeButtonTint, () => OnModePressed(GameMode.Story));
+            Button eventButton = CreateButton("Event Mode Button", modeRow.transform, "Event Mode", resumeButtonTint, () => OnModePressed(GameMode.Event));
+            _storyModeButton = storyButton.gameObject;
+            _storyModeLabel = storyButton.GetComponentInChildren<TextMeshProUGUI>();
+            _eventModeLabel = eventButton.GetComponentInChildren<TextMeshProUGUI>();
+
+            _debugTeleportButton = CreateButton("Debug Teleport Button", _adminSection.transform, "Debug Teleport", resumeButtonTint, OnTeleportPressed).gameObject;
+            CreateButton("Quit Button", _adminSection.transform, "Quit Game", quitButtonTint, OnQuitPressed);
+
+            _adminSection.SetActive(false);
+        }
+
+        /// <summary>The shared mid-view ring (<see cref="HoldRingHud"/>), shown past the combo's indicator delay.</summary>
+        private void UpdateAdminRing()
+        {
+            if (_adminRing == null)
+                _adminRing = HoldRingHud.For(cameraTransform);
+            if (_adminRing != null)
+                _adminRing.Report(this, _adminCombo != null && _adminCombo.IndicatorVisible, _adminCombo != null ? _adminCombo.Progress : 0f);
+        }
+
+        private void RevealAdminSection()
+        {
+            if (_adminSection == null || _adminRevealed)
+                return;
+
+            if (!IsMenuVisible)
+                SetMenuVisible(true);   // the combo opens the menu (TG-272), admin section showing
+
+            bool isStory = GameModeManager.IsStory;
+            bool showTeleport = isStory && FindFirstObjectByType<BlinkTeleportRoute>() != null;
+
+            if (_storyModeLabel != null)
+                _storyModeLabel.text = "Story Mode" + (isStory ? CurrentModeSuffix : string.Empty);
+            if (_eventModeLabel != null)
+                _eventModeLabel.text = "Event Mode" + (isStory ? string.Empty : CurrentModeSuffix);
+            if (_debugTeleportButton != null)
+                _debugTeleportButton.SetActive(showTeleport);
+            if (_storyModeButton != null)
+                _storyModeButton.SetActive(isStory);
+
+            int rows = showTeleport ? 3 : 2;   // modes, (teleport,) quit
+            float extraHeight = AdminLabelHeight + rows * buttonSize.y + (rows + 1) * ContentSpacing;
+            _menuRoot.GetComponent<RectTransform>().sizeDelta = BasePanelSize + new Vector2(0f, extraHeight);
+
+            _adminSection.SetActive(true);
+            _adminRevealed = true;
+
+            if (_adminRing != null)
+                _adminRing.Report(this, false, 0f);
+
+            Debug.Log($"PauseMenuController: admin section revealed in {GameModeManager.ActiveMode} mode.", this);
+        }
+
+        private void HideAdminSection()
+        {
+            _adminRevealed = false;
+
+            if (_adminSection != null && _adminSection.activeSelf)
+                _adminSection.SetActive(false);
+
+            if (_adminRing != null)
+                _adminRing.Report(this, false, 0f);
+
+            if (_menuRoot != null)
+                _menuRoot.GetComponent<RectTransform>().sizeDelta = BasePanelSize;
         }
 
         private void BuildHeader(Transform parent)
@@ -264,9 +505,30 @@ namespace PsycheVR.UI
             _pauseToggleAction.AddBinding("<XRController>{RightHand}/menuButton");
         }
 
+        private void EnsureAdminCombo()
+        {
+            // a Quest kiosk has no use for the admin menu (TG-269): it exists only in the editor
+            if (_adminCombo != null || !Application.isEditor)
+                return;
+
+            _adminCombo = new AdminCombo(adminHoldSeconds, adminIndicatorDelaySeconds);
+            _adminCombo.Completed += RevealAdminSection;
+        }
+
         private void OnPauseTogglePerformed(InputAction.CallbackContext context)
         {
             ToggleMenu();
+        }
+
+        /// <summary>
+        /// Starts <paramref name="mode"/> from a cold boot by reloading the master scene.
+        /// The time scale is restored first: the reload replaces this menu, and the fresh
+        /// scene's own pause menu decides whether to start paused.
+        /// </summary>
+        private void OnModePressed(GameMode mode)
+        {
+            ResumeGameplay();
+            GameModeManager.SwitchTo(mode);
         }
 
         private void PauseGameplay()
@@ -290,6 +552,25 @@ namespace PsycheVR.UI
         {
             HideMenu();
             onResumeRequested.Invoke();
+        }
+
+        /// <summary>
+        /// Switches the player to the other room and closes the menu. HideMenu restores
+        /// the time scale on its own, so gameplay resumes as part of the same press.
+        /// The blink itself is driven by unscaled time, so it plays correctly across the
+        /// pause-to-resume handoff.
+        /// </summary>
+        private void OnTeleportPressed()
+        {
+            var route = FindFirstObjectByType<BlinkTeleportRoute>();
+            if (route == null)
+            {
+                Debug.LogWarning("PauseMenuController: no BlinkTeleportRoute in the scene; ignoring teleport.", this);
+                return;
+            }
+
+            route.Trigger();
+            HideMenu();
         }
 
         private void OnQuitPressed()
